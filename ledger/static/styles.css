@@ -352,3 +352,7 @@ table.eras tr.now td { background: var(--gold-wash); }
 .modal #entry-box label { display: block; margin: 0; }   /* the settings form grid is not for these */
 /* narrowest windows: last, so it wins over the rules above */
 @media (max-width: 1150px) { .hotkeys { gap: 9px; padding: 0 10px; font-size: calc(10px * var(--text)); } .hotkeys kbd { font-size: calc(10px * var(--text)); padding: 1px 4px; } .topbar .tab { padding: 0 4px; gap: 3px; font-size: calc(10.5px * var(--text)); letter-spacing: 0; } .tab .key { font-size: calc(10px * var(--text)); } .topbar .brand { font-size: calc(14px * var(--text)); gap: 6px; padding: 0 6px; letter-spacing: .06em; } .topbar .gear { font-size: calc(11px * var(--text)); padding: 0 6px; } }
+
+/* ---------- demo mode: a gold hotkey bar, so made-up numbers are not mistaken for real ones ---------- */
+.hotkeys #demo-toggle { margin-left: auto; }
+body.demo .hotkeys { background: var(--gold); color: #111; }

@@ -7,6 +7,11 @@ and a native window. Nothing is sent anywhere.
 - **Double-click `Ledger.app`** (rebuild with `./make_app.sh` if you move this folder; its log is `~/Library/Logs/Ledger.log`), or
 - `../.venv/bin/python desktop.py` (native window), or `../.venv/bin/python server.py` → http://127.0.0.1:5057
 
+## Demo mode
+**Demo mode**, at the right of the hotkey bar, opens the app with a made-up person's finances, for showing
+it to someone. The bar is gold while it is on. The demo is a separate server (`demo.py`) with its own temporary
+folder, so it never touches `data/`. It starts fresh each time. `../.venv/bin/python demo.py` runs it alone.
+
 ## Entering spending
 Type into the bar on the dashboard (press `/` from anywhere) and hit Enter:
 

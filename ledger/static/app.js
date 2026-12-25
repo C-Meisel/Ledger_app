@@ -40,6 +40,7 @@ async function boot() {
   S.period = t.slice(0, 7);
   S.year = +t.slice(0, 4);
   bindChrome();
+  bindDemo();
   bindCommand();
   setView(location.hash.slice(1) || "dash");
   let rz;
@@ -97,6 +98,26 @@ function bindChrome() {
   $("#s-cancel").addEventListener("click", closeSettings);
   $("#s-save").addEventListener("click", saveSettings);
   $("#toast-undo").addEventListener("click", () => S.undo && S.undo());
+}
+
+// Demo mode is a second server with made-up data (demo.py). This button, at the right of the hotkey bar, goes
+// there and back. In the demo the whole bar is gold, so its numbers are not mistaken for real ones.
+function bindDemo() {
+  const b = $("#demo-toggle"), demo = S.meta.demo;
+  b.addEventListener("click", async () => {
+    if (demo) { if (demo.home) location.href = demo.home + location.hash; return; }
+    b.disabled = true;
+    toast("Starting demo mode…");
+    const r = await fetch("/api/demo", { method: "POST" }).then((x) => x.json()).catch(() => ({ error: "Quit Ledger (⌘Q) and reopen it to load demo mode" }));
+    b.disabled = false;
+    if (r.url) location.href = r.url + location.hash; else toast(r.error);
+  });
+  if (!demo) return;
+  document.body.classList.add("demo");
+  document.title = "Ledger demo";
+  b.innerHTML = `<b>DEMO</b> made-up data${demo.home ? " <u>Exit</u>" : ""}`;
+  b.title = demo.home ? "Back to your own ledger" : "";
+  $("#c-h-months").closest(".panel").querySelector("h2").textContent = `Monthly expenses since ${S.meta.years[0]}`;
 }
 
 const VIEWS = ["dash", "month", "year", "invest", "bt", "history", "trips", "review", "notes", "todo"];

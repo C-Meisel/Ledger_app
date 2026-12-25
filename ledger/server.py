@@ -12,6 +12,7 @@ from collections import defaultdict
 from flask import Flask, Response, jsonify, request, send_from_directory
 
 import db
+import demo
 import personal
 import quickentry
 import rules
@@ -152,7 +153,7 @@ def meta():
     s = db.get_settings(c)
     return jsonify(categories=db.CATEGORIES, subcategories=subcategory_options(c),
                    settings=s, budgets=budget_eras(s), years=years, trips=trips,
-                   savings_accounts=SAVINGS_ACCOUNTS,
+                   savings_accounts=SAVINGS_ACCOUNTS, demo=app.config.get("DEMO"),
                    today=dt.date.today().isoformat())
 
 
@@ -161,6 +162,15 @@ def put_settings():
     c = conn()
     db.set_settings(c, request.get_json(force=True))
     return jsonify(db.get_settings(c))
+
+
+@app.post("/api/demo")
+def start_demo():
+    """Demo mode: starts a separate server on made-up data (demo.py) and says where it is."""
+    try:
+        return jsonify(url=demo.start(request.host_url))
+    except (OSError, RuntimeError) as e:
+        return jsonify(error=f"Demo mode did not start: {e}"), 500
 
 
 # ------------------------------------------------------------------ transactions

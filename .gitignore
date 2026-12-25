@@ -1,0 +1,27 @@
+# Nothing is committed unless it is listed here, so personal files cannot slip in by accident.
+# To add a file to the repo, add a line for it below.
+/*
+!/.gitignore
+!/README.md
+!/requirements.txt
+!/ledger/
+
+/ledger/*
+!/ledger/README.md
+!/ledger/*.py
+!/ledger/make_app.sh
+!/ledger/personal.example.json
+!/ledger/app_icon.png
+!/ledger/AppIcon.icns
+!/ledger/static/
+
+# Never, wherever they are
+**/data/
+personal.json
+*.db
+*.db-*
+*.sqlite*
+*.xlsx
+*.csv
+.DS_Store
+__pycache__/

@@ -1,0 +1,49 @@
+{
+ "monthly_budget": 3000,
+ "weekly_budget": 400,
+ "take_home": {
+  "2027": 2000
+ },
+ "savings_accounts": [
+  {
+   "name": "Brokerage",
+   "match": "brokerage"
+  },
+  {
+   "name": "Savings account",
+   "match": "savings"
+  }
+ ],
+ "notes": [
+  {
+   "title": "Example note",
+   "amount": 100,
+   "body": "Shown on the Notes tab"
+  }
+ ],
+ "budget_eras": [
+  {
+   "start": "2027-01-01",
+   "job": "Example job",
+   "home": "Example home",
+   "take_home": 2000,
+   "checks": 2,
+   "house_saving": 200,
+   "rent": 1200
+  }
+ ],
+ "trips": [
+  {
+   "year": 2027,
+   "sheet": "Jan",
+   "total_cell": "AH4",
+   "name": "Lisbon 2027"
+  }
+ ],
+ "trip_days": {
+  "Lisbon 2027": 5
+ },
+ "rules": {
+  "food/Groceries": "corner shop|farm stand"
+ }
+}

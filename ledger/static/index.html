@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ledger</title>
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="dot"></span>LEDGER</div>
+  <nav class="tabs" id="tabs">
+    <button class="tab" data-view="dash"><span class="key">1</span>Dashboard</button>
+    <button class="tab" data-view="month"><span class="key">2</span>Month</button>
+    <button class="tab" data-view="year"><span class="key">3</span>Year</button>
+    <button class="tab" data-view="invest"><span class="key">4</span>Investments</button>
+    <button class="tab" data-view="bt"><span class="key">5</span>Big Things</button>
+    <button class="tab" data-view="history"><span class="key">6</span>History</button>
+    <button class="tab" data-view="trips"><span class="key">7</span>Trips</button>
+    <button class="tab" data-view="review"><span class="key">8</span>Review</button>
+    <button class="tab" data-view="notes"><span class="key">9</span>Notes</button>
+    <button class="tab" data-view="todo"><span class="key">0</span>To-do</button>
+  </nav>
+  <div class="spacer"></div>
+  <button class="gear" id="open-settings" title="Budgets & settings">⚙ SETTINGS</button>
+</header>
+
+<main>
+  <!-- ================= DASHBOARD ================= -->
+  <section class="view" id="view-dash">
+    <div class="kpis six" id="kpis"></div>
+
+    <div class="command">
+      <div id="entry-home"><div id="entry-box">
+      <form class="entry" id="entry" autocomplete="off">
+        <div class="f f-name">
+          <label for="e-name">Item</label>
+          <input id="e-name" spellcheck="false" placeholder="Trader Joes">
+          <div class="ac" id="e-ac"></div>
+        </div>
+        <div class="f f-price">
+          <label for="e-price">Price</label>
+          <div class="price-wrap"><span>$</span><input id="e-price" inputmode="decimal" placeholder="0.00"></div>
+        </div>
+        <div class="f f-date">
+          <label for="e-date" id="e-date-label">Spent on</label>
+          <input id="e-date" type="date">
+        </div>
+        <div class="f f-cat">
+          <label for="e-cat">Category</label>
+          <select id="e-cat"></select>
+        </div>
+        <div class="f f-sub">
+          <label for="e-sub">Subcategory</label>
+          <select id="e-sub"></select>
+        </div>
+        <button class="f-save" id="e-save" type="submit">ADD <span class="kbd">↵</span></button>
+      </form>
+      <div class="entry-sub">
+        <span class="quick-dates"><button type="button" data-d="0">Today</button><button type="button" data-d="1">Yesterday</button><button type="button" data-d="2">2 days ago</button></span>
+        <span class="tags-wrap"><label for="e-tags">Tags</label><input id="e-tags" class="field" placeholder="optional · e.g. trip:Lisbon 2027, date-night" spellcheck="false"></span>
+      </div>
+      </div></div>
+      <div class="last-charges" id="last-charges"></div>
+    </div>
+
+    <!-- one screen (2026-12-21): this week, this month, its pace, and the year so far -->
+    <div class="row cols-4 dash-row">
+      <div class="panel"><h2>Weekly budget</h2><p class="sub" id="week-sub"></p><div class="chart" id="c-weeks"></div></div>
+      <div class="panel"><h2 id="dash-month-title">This month by category</h2><p class="sub">Share of what you’ve spent this month</p><div class="chart" id="c-month-cats"></div></div>
+      <div class="panel"><h2>Month pace</h2><p class="sub">Dashed = even pace from rent to monthly budget</p><div class="chart" id="c-pace"></div></div>
+      <div class="panel"><h2 id="dash-year-title">Spend per month</h2><p class="sub">Expenses each month · dashed line = monthly budget</p><div class="chart" id="c-year-months"></div></div>
+    </div>
+  </section>
+
+  <!-- ================= MONTH ================= -->
+  <section class="view" id="view-month">
+    <div class="toolbar">
+      <span class="title" id="month-title"></span>
+      <button class="btn ghost" id="month-prev">◀</button>
+      <select class="field" id="month-pick"></select>
+      <button class="btn ghost" id="month-next">▶</button>
+      <span class="spacer" style="flex:1"></span>
+      <div class="seg" id="month-cat-filter"></div>
+    </div>
+    <div class="kpis" id="month-kpis"></div>
+    <div class="row cols-2-1">
+      <div class="panel"><div class="entries-head"><h2>Entries</h2><div class="cat-total" id="month-cat-total" aria-live="polite"></div></div><div class="scroll" id="month-table"></div></div>
+      <div class="stack">
+        <div class="panel"><h2>By category</h2><p class="sub">Tick = 12-month average before this month</p><div class="chart" id="c-m-cats"></div></div>
+        <div class="panel"><h2>By subcategory</h2><div class="chart" id="c-m-subs"></div></div>
+        <div class="panel"><h2>Daily spend</h2><p class="sub">Excluding Living (rent, utilities)</p><div class="chart" id="c-m-days"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= YEAR ================= -->
+  <section class="view" id="view-year">
+    <div class="toolbar"><span class="title">YEAR SUMMARY</span><div class="seg" id="year-pick"></div></div>
+    <div class="kpis" id="year-kpis"></div>
+    <div class="row cols-2">
+      <div class="panel"><h2>Expenses by month</h2><p class="sub">Stacked by category · dashed = monthly budget</p><div class="legend" id="lg-year"></div><div class="chart" id="c-y-stack"></div></div>
+      <div class="panel"><h2>Income and expenses</h2><p class="sub">Per month</p><div class="chart" id="c-y-inout"></div></div>
+    </div>
+    <div class="row cols-2">
+      <div class="panel"><h2>Categories vs. previous year</h2><p class="sub">Bar = this year · tick = previous year (same months)</p><div class="chart" id="c-y-cats"></div></div>
+      <div class="panel"><h2>Subcategories</h2><div class="chart" id="c-y-subs"></div></div>
+    </div>
+    <div class="row cols-2-1">
+      <div class="panel"><div class="panel-head"><h2 id="y-daily-title">Spending by day</h2><div class="seg" id="y-daily-seg"><button type="button" data-v="everyday">Everyday</button><button type="button" data-v="all">All</button></div></div><p class="sub" id="y-daily-sub"></p><div class="chart" id="c-y-daily"></div></div>
+      <div class="panel"><h2>By day of the week</h2><p class="sub" id="y-dow-sub">Average spend on each weekday, excluding Living · tick = previous year</p><div class="legend" id="lg-dow"></div><div class="chart" id="c-y-dow"></div><p class="small" id="y-dow-out"></p></div>
+    </div>
+    <div class="row cols-2">
+      <div class="panel"><h2>Category × month</h2><div class="table-scroll" id="y-heat"></div></div>
+      <div class="panel"><h2>Biggest purchases</h2><div id="y-top"></div></div>
+    </div>
+    <div class="row">
+      <div class="panel"><h2>Year over year · spend ratios and food</h2>
+        <p class="sub">Real spend ratio = expenses ÷ income. Spend ratio after tax = expenses ÷ take-home pay (take home per paycheck × <span id="yoy-checks">26</span>, prorated to the months so far in an unfinished year; click a year’s take-home cell to set it). Food per day = Food ÷ days; per meal assumes 2 or 3 meals a day.</p>
+        <div class="table-scroll" id="y-yoy"></div></div>
+    </div>
+  </section>
+
+  <!-- ================= HISTORY ================= -->
+  <!-- ================= INVESTMENTS ================= -->
+  <section class="view" id="view-invest">
+    <div class="toolbar"><span class="title">INVESTMENTS</span><div class="seg" id="invest-pick"></div></div>
+    <div class="kpis" id="invest-kpis"></div>
+    <div class="row cols-2">
+      <div class="panel"><h2 id="invest-month-title">Invested per month</h2><p class="sub">Savings moved to each account · not spending, but it comes out of the Big Things fund</p><div class="legend" id="lg-invest"></div><div class="chart" id="c-inv-months"></div></div>
+      <div class="panel"><h2>Invested per year</h2><p class="sub">Stacked by account</p><div class="chart" id="c-inv-years"></div></div>
+    </div>
+    <div class="row"><div class="panel"><h2>Entries</h2><p class="sub">Type each month's savings amounts into the Savings tile on the Month tab, or add one from the entry bar with Category = Investments</p><div class="scroll" id="inv-rows" style="max-height:520px"></div></div></div>
+  </section>
+
+  <!-- ================= BIG THINGS FUND ================= -->
+  <section class="view" id="view-bt">
+    <div class="toolbar"><span class="title">BIG THINGS FUND</span><div class="seg" id="bt-pick"></div></div>
+    <div class="kpis" id="bt-kpis"></div>
+    <div class="row cols-2-1">
+      <div class="panel"><h2 id="bt-chart-title">Each month</h2><p class="sub">Bar = what was left over that month (income − expenses − philanthropy − investments) · line = fund balance</p><div class="chart" id="c-bt"></div></div>
+      <div class="panel"><h2>By year</h2><p class="sub">Carried in from the year before, change over the year, balance at the end</p><div id="bt-years"></div></div>
+    </div>
+    <div class="row"><div class="panel"><h2 id="bt-table-title">Month by month</h2><div class="table-scroll" id="bt-months"></div></div></div>
+  </section>
+
+  <section class="view" id="view-history">
+    <div class="row cols-2">
+      <div class="panel"><h2>Year over year</h2><p class="sub" id="h-yoy-sub">Spending so far in each year, day by day · black = this year</p><div class="chart" id="c-h-yoy"></div></div>
+      <div class="panel"><h2>Monthly expenses since 2019</h2><p class="sub">Thin = each month · thick = 12-month rolling average · dashed = budget of the era</p><div class="chart" id="c-h-months"></div></div>
+    </div>
+    <div class="row cols-2">
+      <div class="panel"><h2>Each year</h2><p class="sub">Per month on average, so a part year compares fairly · change = vs. the year before</p><div class="table-scroll" id="h-years"></div></div>
+      <div class="panel"><h2>Each category over the years</h2><p class="sub">Average per month in each year · Big Things = fund balance at year end · each panel has its own scale</p><div id="c-h-small"></div></div>
+    </div>
+    <div class="row">
+      <div class="panel">
+        <div class="split"><h2>Records</h2><div class="seg" id="sup-pick"></div></div>
+        <p class="sub" id="sup-sub">Expenses only (not income, investments or giving) · months count once they are over</p>
+        <div id="sup"></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="toolbar">
+        <span class="title">ALL ENTRIES</span>
+        <input class="field" id="h-q" placeholder="search item, tag, subcategory" style="width:240px">
+        <select class="field" id="h-year"><option value="">all years</option></select>
+        <select class="field" id="h-cat"><option value="">all categories</option></select>
+        <select class="field" id="h-sub"><option value="">all subcategories</option></select>
+        <select class="field" id="h-trip"><option value="">all trips</option></select>
+        <span class="small" id="h-count"></span>
+        <span style="flex:1"></span>
+        <a class="btn ghost" href="/api/export.csv" download>Export CSV</a>
+      </div>
+      <div class="scroll" id="h-table" style="max-height:760px"></div>
+    </div>
+  </section>
+
+  <!-- ================= TRIPS ================= -->
+  <section class="view" id="view-trips">
+    <div class="row cols-2">
+      <div class="panel"><h2>Trip cost</h2><p class="sub">Rows tagged to each trip · stacked by category</p><div class="legend" id="lg-trips"></div><div class="chart" id="c-trips"></div></div>
+      <div class="panel"><h2>Cost per day</h2><p class="sub">Total ÷ days · days from your Trip totals sheet where available, otherwise estimated (editable below)</p><div class="chart" id="c-trips-day"></div></div>
+    </div>
+    <div class="row cols-2">
+      <div class="panel"><h2>All trips</h2><div id="trips-table"></div></div>
+      <div class="panel"><h2 id="trip-detail-title">Trip detail</h2><p class="sub">Click a trip to see its rows. To tag a purchase, add <span class="mono">trip:Name Year</span> when you enter it, or edit its tags.</p><div id="trip-detail"></div></div>
+    </div>
+  </section>
+
+  <!-- ================= REVIEW ================= -->
+  <section class="view" id="view-review">
+    <div class="panel">
+      <h2>Review subcategories</h2>
+      <p class="sub">Items the rules could only file as “Other…”. Grouped by item name; changing one updates every row with that name. Biggest totals first.</p>
+      <div class="toolbar"><div class="seg" id="review-filter"></div><span class="small" id="review-count"></span></div>
+      <div class="scroll" id="review-table" style="max-height:780px"></div>
+    </div>
+  </section>
+
+  <!-- ================= NOTES ================= -->
+  <section class="view" id="view-notes">
+    <div class="panel">
+      <h2>Notes</h2>
+      <p class="sub">Anything worth remembering: money owed to a fund, taxes prepaid, pay numbers. Click a cell to edit; changes save when you leave the cell.</p>
+      <div class="toolbar"><button class="btn" id="note-add">+ Add note</button></div>
+      <div id="notes-table"></div>
+    </div>
+  </section>
+
+  <!-- ================= TO-DO ================= -->
+  <section class="view" id="view-todo">
+    <div class="panel todo-panel">
+      <h2>To-do</h2>
+      <p class="sub">Type a to-do and press Enter, or press ⌥T on any tab. Tick it when it's done; click the text to edit it.</p>
+      <form id="todo-form" class="todo-add" autocomplete="off">
+        <span class="prompt">+</span><input id="todo-new" placeholder="Add a to-do…" maxlength="500">
+      </form>
+      <div id="todo-list"></div>
+    </div>
+  </section>
+</main>
+
+<!-- hotkeys, always in view -->
+<footer class="hotkeys">
+  <button type="button" id="hk-entry"><kbd>⌥N</kbd>New entry</button>
+  <button type="button" id="hk-todo"><kbd>⌥T</kbd>New to-do</button>
+  <span><kbd>1</kbd>–<kbd>0</kbd>Go to tab <i>(⌥ while typing)</i></span>
+  <span><kbd>[</kbd><kbd>]</kbd>Previous / next tab</span>
+  <span><kbd>/</kbd>Entry bar</span>
+  <span><kbd>tab</kbd>Next box</span>
+  <span><kbd>↵</kbd>Add</span>
+  <span><kbd>fn fn</kbd>Dictate</span>
+  <span><kbd>esc</kbd>Close</span>
+</footer>
+
+<div id="tip"></div>
+<div id="toast"><span id="toast-msg"></span><button id="toast-undo">UNDO</button></div>
+
+<div class="modal-bg" id="quick-todo">
+  <div class="modal quick">
+    <h3>New to-do <span class="small">⌥T</span></h3>
+    <form id="qt-form" class="todo-add" autocomplete="off"><span class="prompt">+</span><input id="qt-text" placeholder="Add a to-do…" maxlength="500"></form>
+    <p class="small">↵ add · esc close</p>
+  </div>
+</div>
+
+<div class="modal-bg" id="quick-entry">
+  <div class="modal quick wide">
+    <h3>New entry <span class="small">⌥N</span></h3>
+    <div id="entry-popup-slot"></div>
+    <p class="small">↵ add · esc close</p>
+  </div>
+</div>
+
+<div class="modal-bg" id="settings">
+  <div class="modal settings-modal">
+    <h3>Budgets & settings</h3>
+    <p class="small">One row per job and home, in force from its start date until the next row. Monthly budget = take home × checks − house saving goal (your Total sheet’s “budget goal”; checks = 2 for biweekly pay, 1 for a monthly stipend). Weekly = (monthly − rent) × 12 ÷ 52. No take home = keep the row before’s budget. Rows were read off your paychecks and rent: check the homes.</p>
+    <div class="table-scroll eras-wrap"><table class="grid eras" id="s-eras"></table></div>
+    <div class="toolbar" style="margin:6px 0 0"><button class="btn ghost" id="s-era-add" type="button">+ Add row</button></div>
+    <label>Weekly budget excludes<span id="s-excl"></span></label>
+    <label>Week starts on<select class="field" id="s-weekstart"><option value="monday">Monday</option><option value="sunday">Sunday</option></select></label>
+    <div class="actions"><button class="btn ghost" id="s-cancel">Cancel</button><button class="btn" id="s-save">Save</button></div>
+  </div>
+</div>
+
+<script src="/static/charts.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

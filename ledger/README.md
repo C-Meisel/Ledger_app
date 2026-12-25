@@ -9,7 +9,8 @@ and a native window. Nothing is sent anywhere.
 
 ## Focus mode
 Ledger opens in focus mode: the entry bar, this week's and this month's budget, the month's income and savings
-(click an account's amount to type it in), and the month's spending by week and by category. No tabs, so you
+(click an account's amount to type it in), and the month's spending by week and by category. The arrows above the entry bar
+show earlier months. No tabs, so you
 enter your data and get out. **⌥F** (or Settings) shows all the tabs and goes back.
 
 ## Demo mode

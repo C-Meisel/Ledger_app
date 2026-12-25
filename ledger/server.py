@@ -13,6 +13,7 @@ from flask import Flask, Response, jsonify, request, send_from_directory
 
 import db
 import demo
+import dictation
 import personal
 import quickentry
 import rules
@@ -273,6 +274,15 @@ def parse():
     c = conn()
     text = request.get_json(force=True).get("text", "")
     return jsonify(quickentry.parse(text, c, today()))
+
+
+@app.post("/api/dictation")
+def dictation_drafts():
+    """Draft entries from a dictation, for review. Saves nothing: approved ones come back through add_tx."""
+    text = (request.get_json(silent=True) or {}).get("text")
+    if not isinstance(text, str) or len(text) > 200_000:
+        return jsonify(error="That file is too long, or is not text"), 400
+    return jsonify(dictation.drafts(text, conn(), today()))
 
 
 @app.get("/api/suggest")

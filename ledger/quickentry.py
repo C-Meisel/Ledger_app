@@ -93,6 +93,12 @@ def parse(text, conn, today=None):
         out["amount"] = float(m.group(1).replace(",", ""))
         s = s[:m.start()] + " " + s[m.end():]
 
+    return categorize(out, s, conn)
+
+
+def categorize(out, s, conn):
+    """Fill in description, category, subcategory and tags from the item text `s`. A category or subcategory
+    already in `out` is kept. dictation.py uses this too."""
     # ---- category words (removed from the description; an explicit category wins) ----
     labels = {v["label"].lower(): k for k, v in db.CATEGORIES.items()}
     keep = []

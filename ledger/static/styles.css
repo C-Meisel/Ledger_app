@@ -319,7 +319,9 @@ li.todo.done .t { color: var(--ink-3); text-decoration: line-through; }
 .hotkeys button:hover { text-decoration: underline; text-decoration-color: var(--gold); text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .hotkeys kbd { font: 700 calc(11px * var(--text)) var(--mono); color: #fff; background: #111114; border-radius: 2px; padding: 1px 5px; }
 .hotkeys i { font-style: normal; }
-@media (max-width: 1340px) { .hotkeys { gap: 14px; font-size: calc(11px * var(--text)); } .hotkeys i { display: none; } }
+@media (max-width: 1720px) { .hotkeys { gap: 15px; } .hotkeys i { display: none; } }
+@media (max-width: 1500px) { .hotkeys { gap: 12px; font-size: calc(11px * var(--text)); } }
+@media (max-width: 1400px) { .hotkeys .extra { display: none; } }
 
 /* ---------- popups: quick to-do (⌥T), new entry (⌥N) ---------- */
 .modal.quick { width: 560px; padding-bottom: 10px; }
@@ -356,3 +358,32 @@ table.eras tr.now td { background: var(--gold-wash); }
 /* ---------- demo mode: a gold hotkey bar, so made-up numbers are not mistaken for real ones ---------- */
 .hotkeys #demo-toggle { margin-left: auto; }
 body.demo .hotkeys { background: var(--gold); color: #111; }
+
+/* ---------- focus mode (2026-12-25): the entry bar, three numbers and the month's categories ---------- */
+body.focus .tabs, body.focus .browse { display: none; }
+body:not(.focus) #focus-exit { display: none; }
+body.focus:not(.demo) #demo-toggle { display: none; }      /* in the demo it is the way out */
+#view-focus { max-width: 1120px; margin: 0 auto; padding-top: 3vh; }
+#view-focus #entry-box { margin-bottom: 22px; }
+.kpis.three { grid-template-columns: repeat(3, 1fr); }
+#view-focus .kpis { margin-bottom: 16px; }
+
+/* ---------- dictation ---------- */
+.modal.dictation-modal { width: 1280px; max-width: 95vw; max-height: 84vh; overflow: auto; }
+.modal h3 .small { font-weight: 400; letter-spacing: 0; margin-left: 6px; }
+#dictation { padding-top: 7vh; }
+#dict-text { display: block; width: 100%; height: 34vh; padding: 10px 12px; font: calc(14px * var(--text))/1.5 var(--sans); resize: vertical; }
+#dict-text.drop { border-color: var(--gold); background: var(--gold-wash); }
+#dict-sum { color: var(--ink-2); margin: 0 0 8px; }
+#dict-unused { margin: 10px 0 0; }
+table.drafts td { padding: 5px 4px; vertical-align: top; }
+table.drafts .field { width: 100%; padding: 4px 6px; }
+table.drafts .d-date { width: 142px; }
+table.drafts .d-amt { width: 92px; text-align: right; }
+table.drafts .d-cat { width: 128px; }
+table.drafts .d-sub { width: 184px; }
+table.drafts .heard { padding: 2px 7px 0; font-size: calc(11.5px * var(--text)); color: var(--ink-3); }
+table.drafts .heard b { color: #6E5A12; font-weight: 600; }
+table.drafts tr.flag td { background: var(--gold-wash); }
+table.drafts tr.gone td { color: var(--ink-3); }
+table.drafts .do { white-space: nowrap; text-align: right; }

@@ -42,7 +42,8 @@ async function boot() {
   bindChrome();
   bindDemo();
   bindCommand();
-  setView(location.hash.slice(1) || "dash");
+  Dictation.bind();
+  setView(location.hash.slice(1) || "focus");      // the app window opens without a #tab, so in focus mode
   let rz;
   window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => render(), 150); });
 }
@@ -51,18 +52,22 @@ function bindChrome() {
   $$(".tab").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
   window.addEventListener("hashchange", () => setView(location.hash.slice(1)));
   // Keys (2026-12-21). ⌥ combos are read from e.code, because on a Mac ⌥T types "†" and so on.
+  // ⌥F focus mode on / off · ⌥D dictation (dictation.js). Focus mode has no tabs, so the tab keys are off in it.
   // ⌥N new entry · ⌥T new to-do · ⌥1–⌥0 or 1–0 a tab · [ ] or ⌃⇥ / ⌃⇧⇥ previous / next tab · / entry bar
   document.addEventListener("keydown", (e) => {
     const a = document.activeElement;
     const typing = /INPUT|SELECT|TEXTAREA/.test(a.tagName) || a.isContentEditable;
     const plainAlt = e.altKey && !e.metaKey && !e.ctrlKey;
-    if (plainAlt && e.code === "KeyN") { e.preventDefault(); openQuickEntry(); }
+    const tabs = S.view !== "focus";
+    if (plainAlt && e.code === "KeyF") { e.preventDefault(); toggleFocus(); }
+    else if (plainAlt && e.code === "KeyD") { e.preventDefault(); Dictation.open(); }
+    else if (plainAlt && e.code === "KeyN") { e.preventDefault(); openQuickEntry(); }
     else if (plainAlt && e.code === "KeyT") { e.preventDefault(); openQuickTodo(); }
-    else if (plainAlt && /^Digit[0-9]$/.test(e.code)) { e.preventDefault(); closeQuick(); setView(VIEWS[(+e.code.slice(5) + 9) % 10]); }
-    else if (e.ctrlKey && e.key === "Tab") { e.preventDefault(); stepView(e.shiftKey ? -1 : 1); }
-    else if (!typing && !e.metaKey && !e.ctrlKey && !e.altKey && (e.key === "[" || e.key === "]")) stepView(e.key === "[" ? -1 : 1);
-    else if (e.key === "/" && !typing) { e.preventDefault(); setView("dash"); $("#e-name").focus(); }
-    else if (!typing && !e.metaKey && !e.ctrlKey && !e.altKey && /^[0-9]$/.test(e.key)) setView(VIEWS[(+e.key + 9) % 10]);
+    else if (tabs && plainAlt && /^Digit[0-9]$/.test(e.code)) { e.preventDefault(); closeQuick(); setView(VIEWS[(+e.code.slice(5) + 9) % 10]); }
+    else if (e.ctrlKey && e.key === "Tab") { e.preventDefault(); if (tabs) stepView(e.shiftKey ? -1 : 1); }
+    else if (tabs && !typing && !e.metaKey && !e.ctrlKey && !e.altKey && (e.key === "[" || e.key === "]")) stepView(e.key === "[" ? -1 : 1);
+    else if (e.key === "/" && !typing) { e.preventDefault(); if (tabs) setView("dash"); $("#e-name").focus(); }
+    else if (tabs && !typing && !e.metaKey && !e.ctrlKey && !e.altKey && /^[0-9]$/.test(e.key)) setView(VIEWS[(+e.key + 9) % 10]);
     else if (e.key === "Escape") { if (!$("#e-ac").classList.contains("on")) { a.blur(); closeSettings(); closeQuick(); } }
   });
   $$(".modal-bg").forEach((bg) => bg.addEventListener("mousedown", (e) => { if (e.target === bg) { closeSettings(); closeQuick(); } }));
@@ -78,6 +83,9 @@ function bindChrome() {
   });
   $("#s-era-add").addEventListener("click", () => { const rows = readEras(); const last = rows[rows.length - 1] || {}; rows.push({ ...last, start: todayISO() }); drawEras(rows); });
   $("#open-settings").addEventListener("click", openSettings);
+  $("#focus-exit").addEventListener("click", toggleFocus);
+  $("#hk-focus").addEventListener("click", toggleFocus);
+  $("#hk-dictation").addEventListener("click", () => Dictation.open());
   $("#hk-entry").addEventListener("click", openQuickEntry);
   $("#hk-todo").addEventListener("click", openQuickTodo);
   $("#note-add").addEventListener("click", async () => {
@@ -125,7 +133,8 @@ function stepView(d) { closeQuick(); setView(VIEWS[(VIEWS.indexOf(S.view) + d + 
 
 // ------------------------------------------------------------------ quick popups (⌥T to-do, ⌥N entry)
 // The entry popup borrows the dashboard's own entry form (moved into the popup and back), so it works the
-// same: autocomplete, dictation, category guessing. On the Dashboard ⌥N just jumps to the bar.
+// same: autocomplete, dictation, category guessing. On the Dashboard and in focus mode ⌥N just jumps to the bar.
+const entryHome = () => ({ dash: $("#entry-home"), focus: $("#entry-focus") })[S.view];
 function openQuickTodo() {
   closeQuick(); closeSettings();
   $("#quick-todo").classList.add("on");
@@ -133,13 +142,14 @@ function openQuickTodo() {
 }
 function openQuickEntry() {
   closeQuick(); closeSettings();
-  if (S.view === "dash") { $("#e-name").focus(); return; }
+  if (entryHome()) { $("#e-name").focus(); return; }
   $("#entry-popup-slot").appendChild($("#entry-box"));
   $("#quick-entry").classList.add("on");
   setTimeout(() => $("#e-name").focus(), 0);
 }
 function closeQuick() {
   $("#quick-todo").classList.remove("on");
+  $("#dictation").classList.remove("on");
   if ($("#quick-entry").classList.contains("on")) {
     $("#quick-entry").classList.remove("on");
     $("#entry-home").appendChild($("#entry-box"));
@@ -147,17 +157,29 @@ function closeQuick() {
   }
 }
 
+// Focus mode is a view without a tab. Leaving it goes back to the tab you came from.
+function toggleFocus() {
+  closeQuick(); closeSettings();
+  setView(S.view === "focus" ? S.lastTab || "dash" : "focus");
+}
+
 function setView(v) {
   if (!document.getElementById("view-" + v)) v = "dash";
   S.view = v;
+  const focus = v === "focus";
+  if (!focus) S.lastTab = v;
+  document.body.classList.toggle("focus", focus);
+  $("#hk-focus-label").textContent = focus ? "All tabs" : "Focus mode";
+  if (entryHome() && !entryHome().contains($("#entry-box"))) { closeQuick(); entryHome().appendChild($("#entry-box")); }
   history.replaceState(null, "", "#" + v);
   $$(".tab").forEach((b) => b.classList.toggle("active", b.dataset.view === v));
   $$(".view").forEach((s) => s.classList.toggle("active", s.id === "view-" + v));
   render();
+  if (focus) $("#e-name").focus();
 }
 
 function render() {
-  return ({ dash: renderDash, month: renderMonth, year: renderYear, invest: renderInvest, bt: renderBT, history: renderHistory, trips: renderTrips, review: renderReview, notes: renderNotes, todo: renderTodo })[S.view]();
+  return ({ focus: renderFocus, dash: renderDash, month: renderMonth, year: renderYear, invest: renderInvest, bt: renderBT, history: renderHistory, trips: renderTrips, review: renderReview, notes: renderNotes, todo: renderTodo })[S.view]();
 }
 
 function toast(msg, undo) {
@@ -403,23 +425,48 @@ function btYearKpi(bt) {
     `${signed(bt.ytd)} ${bt.rollover < 0 ? "−" : "+"} <b>${fmt.usd(Math.abs(bt.rollover))}</b> from ${bt.year - 1}`);
 }
 
+const weekKpi = (d) => {
+  const wk = d.this_week || { total: 0 };
+  return kpi("This week", `${fmt.usd(wk.total)}<small> / ${fmt.usd(d.weekly_budget)}</small>`,
+    wk.total <= d.weekly_budget ? `<b class="under">${fmt.usd(d.weekly_budget - wk.total)}</b> left this week` : `<b class="over">${fmt.usd(wk.total - d.weekly_budget)}</b> over this week`,
+    { value: wk.total, max: d.weekly_budget, pace: ((new Date(d.today + "T12:00").getDay() + 6) % 7 + 1) / 7 });
+};
+// Even pace: starts at rent on day 1 (rent is gone at once) and reaches the monthly budget on the last day.
+const evenPace = (m, day) => m.rent + ((m.budget - m.rent) * (day - 1)) / (m.days - 1);
+const monthKpi = (d) => {
+  const m = d.month;
+  return kpi(`${MON[+d.period.slice(5) - 1]} spend`, `${fmt.usd(m.expenses)}<small> / ${fmt.usd(m.budget)}</small>`,
+    m.expenses <= m.budget ? `<b class="under">${fmt.usd(m.budget - m.expenses)}</b> left · day ${m.day} of ${m.days}` : `<b class="over">${fmt.usd(m.expenses - m.budget)}</b> over budget`,
+    { value: m.expenses, max: m.budget, pace: evenPace(m, m.day) / m.budget });
+};
+// Share of this month's spending by category. `onClick` is left out in focus mode, where there is nowhere to go.
+function monthRing(box, d, height, onClick) {
+  const mc = EXP().map((k) => ({ k, v: d.month.categories[k] || 0, a: d.avg12[k] || 0 })).sort((a, b) => b.v - a.v || b.a - a.a);
+  Charts.ring(box, mc.map((c) => ({ label: label(c.k), value: c.v, color: color(c.k), onClick,
+    tip: `<b>${label(c.k)}</b><div class="r"><span>spent</span><span>${fmt.usd2(c.v)}</span></div><div class="r"><span>12-month average</span><span>${fmt.usd2(c.a)}</span></div>` })),
+    { height, total: d.month.expenses, caption: "spent" });
+}
+
+// ================================================================== FOCUS MODE
+async function renderFocus() {
+  const d = await api.get("/api/dashboard");
+  if (S.view !== "focus") return;
+  const mon = MON[+d.period.slice(5) - 1], goal = d.era.house_saving || 0, saved = d.month.categories.invest || 0, gn = goalNote(saved, goal);
+  $("#focus-kpis").innerHTML = weekKpi(d) + monthKpi(d) +
+    `<div class="kpi"><div class="label">${mon} savings</div><div class="value">${fmt.usd(saved)}<small> / ${goal ? fmt.usd(goal) : "–"}</small></div><div class="note">${gn.note}</div>${gn.meter}</div>`;
+  $("#focus-month-title").textContent = `${mon} by category`;
+  monthRing($("#c-focus-cats"), d, 360);
+}
+
 async function renderDash() {
   const [d, y, py] = await Promise.all([api.get("/api/dashboard"), api.get("/api/year/" + S.year), api.get("/api/year/" + (S.year - 1))]);
-  const m = d.month, now = new Date(d.today + "T12:00");
-  const wk = d.this_week || { total: 0 };
-  // Even pace: starts at rent on day 1 (rent is gone at once) and reaches the monthly budget on the last day.
-  const evenPace = (day) => m.rent + ((m.budget - m.rent) * (day - 1)) / (m.days - 1);
+  const m = d.month;
   const curMonth = +d.period.slice(5);
   const ytd = sum(y.months.slice(0, curMonth).map((x) => x.expenses));
 
   const goal = d.era.house_saving || 0, saved = m.categories.invest || 0, gn = goalNote(saved, goal);
   setKpis($("#kpis"),
-    kpi("This week", `${fmt.usd(wk.total)}<small> / ${fmt.usd(d.weekly_budget)}</small>`,
-      wk.total <= d.weekly_budget ? `<b class="under">${fmt.usd(d.weekly_budget - wk.total)}</b> left this week` : `<b class="over">${fmt.usd(wk.total - d.weekly_budget)}</b> over this week`,
-      { value: wk.total, max: d.weekly_budget, pace: ((now.getDay() + 6) % 7 + 1) / 7 }) +
-    kpi(`${MON[curMonth - 1]} spend`, `${fmt.usd(m.expenses)}<small> / ${fmt.usd(m.budget)}</small>`,
-      m.expenses <= m.budget ? `<b class="under">${fmt.usd(m.budget - m.expenses)}</b> left · day ${m.day} of ${m.days}` : `<b class="over">${fmt.usd(m.expenses - m.budget)}</b> over budget`,
-      { value: m.expenses, max: m.budget, pace: evenPace(m.day) / m.budget }) +
+    weekKpi(d) + monthKpi(d) +
     btMonthKpi(d.bt, m, MON[curMonth - 1]) +
     btYearKpi(d.bt) +
     kpi(`${S.year} avg / month`, fmt.usd(ytd / curMonth), `${S.year - 1}: <b>${fmt.usd(sum(py.months.map((x) => x.expenses)) / Math.max(1, py.months.filter((x) => x.has_data).length))}</b>/mo`) +
@@ -437,10 +484,7 @@ async function renderDash() {
       tipTitle: (i) => `${MON[i]} ${S.year}`, onClick: (i) => { S.period = ym(S.year, i + 1); setView("month"); } });
 
   $("#dash-month-title").textContent = `${MON[curMonth - 1]} by category`;
-  const mc = EXP().map((k) => ({ k, v: m.categories[k] || 0, a: d.avg12[k] || 0 })).sort((a, b) => b.v - a.v || b.a - a.a);
-  Charts.ring($("#c-month-cats"), mc.map((c) => ({ label: label(c.k), value: c.v, color: color(c.k),
-    tip: `<b>${label(c.k)}</b><div class="r"><span>spent</span><span>${fmt.usd2(c.v)}</span></div><div class="r"><span>12-month average</span><span>${fmt.usd2(c.a)}</span></div>`,
-    onClick: () => { S.period = d.period; setView("month"); } })), { height: DH, total: m.expenses, caption: "spent" });
+  monthRing($("#c-month-cats"), d, DH, () => { S.period = d.period; setView("month"); });
 
   const exclNames = (d.settings.weekly_excludes || []).map(label).join(", ");
   $("#week-sub").textContent = `All but ${exclNames || "nothing"} · tick = ${fmt.usd(d.weekly_budget)} budget`;
@@ -460,7 +504,7 @@ async function renderDash() {
   Charts.lines($("#c-pace"), Array.from({ length: m.days }, (_, i) => (i === 0 || (i + 1) % 5 === 0 ? String(i + 1) : "")),
     [{ label: periodLabel(prevPeriod(d.period)), color: theme.gold, values: prevCum, width: 2, endLabel: MON[(curMonth + 10) % 12] },
      { label: MON[curMonth - 1], color: theme.green, values: thisCum, width: 2.5, endLabel: MON[curMonth - 1], area: true }],
-    { height: DH, refs: [{ label: "even pace", values: Array.from({ length: m.days }, (_, i) => evenPace(i + 1)) }], xShowAll: true, tipTitle: (i) => `Day ${i + 1}` });
+    { height: DH, refs: [{ label: "even pace", values: Array.from({ length: m.days }, (_, i) => evenPace(m, i + 1)) }], xShowAll: true, tipTitle: (i) => `Day ${i + 1}` });
 
   renderLastCharges(d.last_charges, d.today);
 }
@@ -1100,6 +1144,7 @@ function openSettings() {
   closeQuick();
   drawEras((s.budget_eras || []).map((e) => ({ ...e })));
   $("#s-weekstart").value = s.week_start;
+  $("#s-focus").checked = S.view === "focus";
   $("#s-excl").innerHTML = EXP().map((k) => `<label style="display:inline-flex;grid-template-columns:none;gap:4px;margin:0 10px 0 0"><input type="checkbox" value="${k}" ${(s.weekly_excludes || []).includes(k) ? "checked" : ""}>${label(k)}</label>`).join("");
   $("#settings").classList.add("on");
   const now = $("#s-eras tr.now");
@@ -1114,7 +1159,7 @@ async function saveSettings() {
   });
   S.meta.budgets = (await api.get("/api/meta")).budgets;
   closeSettings();
-  render();
+  if ($("#s-focus").checked !== (S.view === "focus")) toggleFocus(); else render();
 }
 
 boot();

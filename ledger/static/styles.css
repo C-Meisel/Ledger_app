@@ -173,10 +173,10 @@ table.heat tr.sum td { border-top: 1px solid var(--ink); font-weight: 600; }
 /* ---------- charts ---------- */
 .chart { position: relative; width: 100%; }
 .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
-.chart text { font-family: var(--sans); fill: var(--ink-2); font-size: calc(11px * var(--text)); }
-.chart text.val { font-family: var(--mono); fill: var(--ink); font-size: calc(10.5px * var(--text)); }
-.chart text.ring-total { font-size: calc(15px * var(--text)); font-weight: 600; }
-.chart text.lab { fill: var(--ink); font-size: calc(11.5px * var(--text)); }
+.chart text { font-family: var(--sans); fill: var(--ink-2); font-size: calc(11px * var(--text) * var(--scale, 1)); }
+.chart text.val { font-family: var(--mono); fill: var(--ink); font-size: calc(10.5px * var(--text) * var(--scale, 1)); }
+.chart text.ring-total { font-size: calc(15px * var(--text) * var(--scale, 1)); font-weight: 600; }
+.chart text.lab { fill: var(--ink); font-size: calc(11.5px * var(--text) * var(--scale, 1)); }
 .chart text.ref { fill: var(--ink-2); font-family: var(--mono); font-size: calc(10px * var(--text)); }
 .chart .axis line, .chart .axis path { stroke: #C9C7C0; stroke-width: 1; }
 .chart .grid line { stroke: var(--rule-2); stroke-width: 1; }
@@ -248,10 +248,6 @@ table.lc td.lc-d { width: 200px; white-space: nowrap; font-family: var(--mono); 
 .f-save .kbd { background: #2A2A30; border-color: #3A3A40; color: #DDD; }
 .f-save:hover { background: var(--gold); color: #111; }
 .entry-sub { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 8px 2px 0; }
-.quick-dates { display: inline-flex; border: 1px solid var(--rule); border-radius: 3px; overflow: hidden; background: var(--panel); }
-.quick-dates button { border: 0; border-left: 1px solid var(--rule-2); background: transparent; padding: 2px 9px; font: calc(11.5px * var(--text)) var(--mono); color: var(--ink-2); }
-.quick-dates button:first-child { border-left: 0; }
-.quick-dates button.on { background: var(--ink); color: #fff; }
 .tags-wrap { display: inline-flex; align-items: center; gap: 6px; flex: 1; min-width: 260px; }
 .tags-wrap label { font: 700 calc(9.5px * var(--text)) var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
 .tags-wrap input { flex: 1; padding: 3px 8px; }
@@ -319,7 +315,9 @@ li.todo.done .t { color: var(--ink-3); text-decoration: line-through; }
 .hotkeys button:hover { text-decoration: underline; text-decoration-color: var(--gold); text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .hotkeys kbd { font: 700 calc(11px * var(--text)) var(--mono); color: #fff; background: #111114; border-radius: 2px; padding: 1px 5px; }
 .hotkeys i { font-style: normal; }
-@media (max-width: 1340px) { .hotkeys { gap: 14px; font-size: calc(11px * var(--text)); } .hotkeys i { display: none; } }
+@media (max-width: 1720px) { .hotkeys { gap: 15px; } .hotkeys i { display: none; } }
+@media (max-width: 1500px) { .hotkeys { gap: 12px; font-size: calc(11px * var(--text)); } }
+@media (max-width: 1400px) { .hotkeys .extra { display: none; } }
 
 /* ---------- popups: quick to-do (⌥T), new entry (⌥N) ---------- */
 .modal.quick { width: 560px; padding-bottom: 10px; }
@@ -351,8 +349,38 @@ table.eras tr.now td { background: var(--gold-wash); }
 @media (max-width: 1280px) { .sup-grid { grid-template-columns: repeat(3, 1fr); } .sup-grid .kpi:nth-child(n) { border-top: 1px solid var(--rule-2); border-left: 1px solid var(--rule-2); } }
 .modal #entry-box label { display: block; margin: 0; }   /* the settings form grid is not for these */
 /* narrowest windows: last, so it wins over the rules above */
-@media (max-width: 1150px) { .hotkeys { gap: 9px; padding: 0 10px; font-size: calc(10px * var(--text)); } .hotkeys kbd { font-size: calc(10px * var(--text)); padding: 1px 4px; } .topbar .tab { padding: 0 4px; gap: 3px; font-size: calc(10.5px * var(--text)); letter-spacing: 0; } .tab .key { font-size: calc(10px * var(--text)); } .topbar .brand { font-size: calc(14px * var(--text)); gap: 6px; padding: 0 6px; letter-spacing: .06em; } .topbar .gear { font-size: calc(11px * var(--text)); padding: 0 6px; } }
+@media (max-width: 1150px) { .hotkeys .slash { display: none; } .hotkeys { gap: 6px; padding: 0 10px; font-size: calc(10px * var(--text)); } .hotkeys kbd { font-size: calc(10px * var(--text)); padding: 1px 4px; } .topbar .tab { padding: 0 4px; gap: 3px; font-size: calc(10.5px * var(--text)); letter-spacing: 0; } .tab .key { font-size: calc(10px * var(--text)); } .topbar .brand { font-size: calc(14px * var(--text)); gap: 6px; padding: 0 6px; letter-spacing: .06em; } .topbar .gear { font-size: calc(11px * var(--text)); padding: 0 6px; } }
 
 /* ---------- demo mode: a gold hotkey bar, so made-up numbers are not mistaken for real ones ---------- */
 .hotkeys #demo-toggle { margin-left: auto; }
 body.demo .hotkeys { background: var(--gold); color: #111; }
+
+/* ---------- focus mode (2026-12-25): the entry bar, three numbers and the month's categories ---------- */
+body.focus .tabs, body.focus .browse { display: none; }
+body:not(.focus) #focus-exit { display: none; }
+body.focus:not(.demo) #demo-toggle { display: none; }      /* in the demo it is the way out */
+#view-focus { max-width: 1120px; margin: 0 auto; padding-top: 3vh; }
+#view-focus #entry-box { margin-bottom: 22px; }
+.kpis.three { grid-template-columns: repeat(3, 1fr); }
+#view-focus .kpis { margin-bottom: 16px; }
+#view-focus .panel h2 { font-size: calc(16.5px * var(--text) * var(--head)); }     /* 50% up, like the chart under it (scale in app.js) */
+
+/* ---------- dictation ---------- */
+.modal.dictation-modal { width: 1280px; max-width: 95vw; max-height: 84vh; overflow: auto; }
+.modal h3 .small { font-weight: 400; letter-spacing: 0; margin-left: 6px; }
+#dictation { padding-top: 7vh; }
+#dict-text { display: block; width: 100%; height: 34vh; padding: 10px 12px; font: calc(14px * var(--text))/1.5 var(--sans); resize: vertical; }
+#dict-text.drop { border-color: var(--gold); background: var(--gold-wash); }
+#dict-sum { color: var(--ink-2); margin: 0 0 8px; }
+#dict-unused { margin: 10px 0 0; }
+table.drafts td { padding: 5px 4px; vertical-align: top; }
+table.drafts .field { width: 100%; padding: 4px 6px; }
+table.drafts .d-date { width: 142px; }
+table.drafts .d-amt { width: 92px; text-align: right; }
+table.drafts .d-cat { width: 128px; }
+table.drafts .d-sub { width: 184px; }
+table.drafts .heard { padding: 2px 7px 0; font-size: calc(11.5px * var(--text)); color: var(--ink-3); }
+table.drafts .heard b { color: #6E5A12; font-weight: 600; }
+table.drafts tr.flag td { background: var(--gold-wash); }
+table.drafts tr.gone td { color: var(--ink-3); }
+table.drafts .do { white-space: nowrap; text-align: right; }

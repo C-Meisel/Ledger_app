@@ -22,10 +22,18 @@
     <button class="tab" data-view="todo"><span class="key">0</span>To-do</button>
   </nav>
   <div class="spacer"></div>
+  <button class="gear" id="focus-exit" title="Show all the tabs (⌥F)">ALL TABS</button>
   <button class="gear" id="open-settings" title="Budgets & settings">⚙ SETTINGS</button>
 </header>
 
 <main>
+  <!-- ================= FOCUS MODE: what the app opens to. Enter data and get out; no tabs, nothing to browse. ================= -->
+  <section class="view" id="view-focus">
+    <div id="entry-focus"></div>
+    <div class="kpis three" id="focus-kpis"></div>
+    <div class="panel"><h2 id="focus-month-title">This month by category</h2><div class="chart" id="c-focus-cats"></div></div>
+  </section>
+
   <!-- ================= DASHBOARD ================= -->
   <section class="view" id="view-dash">
     <div class="kpis six" id="kpis"></div>
@@ -57,8 +65,8 @@
         <button class="f-save" id="e-save" type="submit">ADD <span class="kbd">↵</span></button>
       </form>
       <div class="entry-sub">
-        <span class="quick-dates"><button type="button" data-d="0">Today</button><button type="button" data-d="1">Yesterday</button><button type="button" data-d="2">2 days ago</button></span>
         <span class="tags-wrap"><label for="e-tags">Tags</label><input id="e-tags" class="field" placeholder="optional · e.g. trip:Lisbon 2027, date-night" spellcheck="false"></span>
+        <button type="button" class="btn ghost" id="open-dictation" title="Load a dictated file and review the entries it makes">Load dictation…</button>
       </div>
       </div></div>
       <div class="last-charges" id="last-charges"></div>
@@ -223,15 +231,17 @@
 
 <!-- hotkeys, always in view -->
 <footer class="hotkeys">
+  <button type="button" id="hk-focus"><kbd>⌥F</kbd><span id="hk-focus-label">Focus mode</span></button>
   <button type="button" id="hk-entry"><kbd>⌥N</kbd>New entry</button>
+  <button type="button" id="hk-dictation"><kbd>⌥D</kbd>Load dictation</button>
   <button type="button" id="hk-todo"><kbd>⌥T</kbd>New to-do</button>
-  <span><kbd>1</kbd>–<kbd>0</kbd>Go to tab <i>(⌥ while typing)</i></span>
-  <span><kbd>[</kbd><kbd>]</kbd>Previous / next tab</span>
-  <span><kbd>/</kbd>Entry bar</span>
-  <span><kbd>tab</kbd>Next box</span>
-  <span><kbd>↵</kbd>Add</span>
+  <span class="browse"><kbd>1</kbd>–<kbd>0</kbd>Go to tab <i>(⌥ while typing)</i></span>
+  <span class="browse"><kbd>[</kbd><kbd>]</kbd>Previous / next tab</span>
+  <span class="slash"><kbd>/</kbd>Entry bar</span>
+  <span class="extra"><kbd>tab</kbd>Next box</span>
+  <span class="extra"><kbd>↵</kbd>Add</span>
   <span><kbd>fn fn</kbd>Dictate</span>
-  <span><kbd>esc</kbd>Close</span>
+  <span class="extra"><kbd>esc</kbd>Close</span>
   <button type="button" id="demo-toggle" title="Show the app with made-up data">Demo mode</button>
 </footer>
 
@@ -254,12 +264,38 @@
   </div>
 </div>
 
+<div class="modal-bg" id="dictation">
+  <div class="modal dictation-modal">
+    <h3>Load dictation <span class="small">⌥D</span></h3>
+    <div id="dict-in">
+      <p class="small">Load the file you dictated (Wispr Flow or any text), drop it here, or click in the box and speak. Say a date, then each item and its price. Nothing is saved until you approve it.</p>
+      <textarea id="dict-text" class="field" spellcheck="false" placeholder="December 20th, Trader Joe’s 45.20, train 8.50. December 21st, lunch at the noodle bar 14 dollars…"></textarea>
+      <div class="actions">
+        <button class="btn ghost" id="dict-example" type="button" hidden>Try an example</button>
+        <input type="file" id="dict-file" hidden>
+        <button class="btn ghost" id="dict-load" type="button">Load file…</button>
+        <button class="btn" id="dict-read" type="button">Make drafts</button>
+      </div>
+    </div>
+    <div id="dict-out" hidden>
+      <p class="small" id="dict-sum"></p>
+      <div class="table-scroll" id="dict-rows"></div>
+      <p class="small" id="dict-unused"></p>
+      <div class="actions">
+        <button class="btn ghost" id="dict-back" type="button">Back to the text</button>
+        <button class="btn" id="dict-all" type="button"></button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="modal-bg" id="settings">
   <div class="modal settings-modal">
     <h3>Budgets & settings</h3>
     <p class="small">One row per job and home, in force from its start date until the next row. Monthly budget = take home × checks − house saving goal (your Total sheet’s “budget goal”; checks = 2 for biweekly pay, 1 for a monthly stipend). Weekly = (monthly − rent) × 12 ÷ 52. No take home = keep the row before’s budget. Rows were read off your paychecks and rent: check the homes.</p>
     <div class="table-scroll eras-wrap"><table class="grid eras" id="s-eras"></table></div>
     <div class="toolbar" style="margin:6px 0 0"><button class="btn ghost" id="s-era-add" type="button">+ Add row</button></div>
+    <label for="s-focus">Focus mode<span><input type="checkbox" id="s-focus"> <span class="small">Only the entry bar, three numbers and the month’s categories. ⌥F switches it any time, and Ledger always opens in it.</span></span></label>
     <label>Weekly budget excludes<span id="s-excl"></span></label>
     <label>Week starts on<select class="field" id="s-weekstart"><option value="monday">Monday</option><option value="sunday">Sunday</option></select></label>
     <div class="actions"><button class="btn ghost" id="s-cancel">Cancel</button><button class="btn" id="s-save">Save</button></div>
@@ -267,6 +303,7 @@
 </div>
 
 <script src="/static/charts.js"></script>
+<script src="/static/dictation.js"></script>
 <script src="/static/app.js"></script>
 </body>
 </html>

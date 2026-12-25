@@ -52,7 +52,7 @@ function bindChrome() {
   $$(".tab").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
   window.addEventListener("hashchange", () => setView(location.hash.slice(1)));
   // Keys (2026-12-21). ⌥ combos are read from e.code, because on a Mac ⌥T types "†" and so on.
-  // ⌥F focus mode on / off. Focus mode has no tabs, so the tab keys are off in it.
+  // ⌥F focus mode on / off · ⌥D load dictation (dictation.js). Focus mode has no tabs, so the tab keys are off in it.
   // ⌥N new entry · ⌥T new to-do · ⌥1–⌥0 or 1–0 a tab · [ ] or ⌃⇥ / ⌃⇧⇥ previous / next tab · / entry bar
   document.addEventListener("keydown", (e) => {
     const a = document.activeElement;
@@ -60,6 +60,7 @@ function bindChrome() {
     const plainAlt = e.altKey && !e.metaKey && !e.ctrlKey;
     const tabs = S.view !== "focus";
     if (plainAlt && e.code === "KeyF") { e.preventDefault(); toggleFocus(); }
+    else if (plainAlt && e.code === "KeyD") { e.preventDefault(); Dictation.open(); }
     else if (plainAlt && e.code === "KeyN") { e.preventDefault(); openQuickEntry(); }
     else if (plainAlt && e.code === "KeyT") { e.preventDefault(); openQuickTodo(); }
     else if (tabs && plainAlt && /^Digit[0-9]$/.test(e.code)) { e.preventDefault(); closeQuick(); setView(VIEWS[(+e.code.slice(5) + 9) % 10]); }
@@ -85,6 +86,7 @@ function bindChrome() {
   $("#focus-exit").addEventListener("click", toggleFocus);
   $("#hk-focus").addEventListener("click", toggleFocus);
   $("#open-dictation").addEventListener("click", () => Dictation.open());
+  $("#hk-dictation").addEventListener("click", () => Dictation.open());
   $("#hk-entry").addEventListener("click", openQuickEntry);
   $("#hk-todo").addEventListener("click", openQuickTodo);
   $("#note-add").addEventListener("click", async () => {
@@ -421,11 +423,11 @@ const monthKpi = (d) => {
     { value: m.expenses, max: m.budget, pace: evenPace(m, m.day) / m.budget });
 };
 // Share of this month's spending by category. `onClick` is left out in focus mode, where there is nowhere to go.
-function monthRing(box, d, height, onClick) {
+function monthRing(box, d, height, onClick, scale) {
   const mc = EXP().map((k) => ({ k, v: d.month.categories[k] || 0, a: d.avg12[k] || 0 })).sort((a, b) => b.v - a.v || b.a - a.a);
   Charts.ring(box, mc.map((c) => ({ label: label(c.k), value: c.v, color: color(c.k), onClick,
     tip: `<b>${label(c.k)}</b><div class="r"><span>spent</span><span>${fmt.usd2(c.v)}</span></div><div class="r"><span>12-month average</span><span>${fmt.usd2(c.a)}</span></div>` })),
-    { height, total: d.month.expenses, caption: "spent" });
+    { height, scale, total: d.month.expenses, caption: "spent" });
 }
 
 // ================================================================== FOCUS MODE
@@ -436,7 +438,7 @@ async function renderFocus() {
   $("#focus-kpis").innerHTML = weekKpi(d) + monthKpi(d) +
     `<div class="kpi"><div class="label">${mon} savings</div><div class="value">${fmt.usd(saved)}<small> / ${goal ? fmt.usd(goal) : "–"}</small></div><div class="note">${gn.note}</div>${gn.meter}</div>`;
   $("#focus-month-title").textContent = `${mon} by category`;
-  monthRing($("#c-focus-cats"), d, 360);
+  monthRing($("#c-focus-cats"), d, 385, undefined, 1.5);      // text 50% bigger, to read at a glance
 }
 
 async function renderDash() {

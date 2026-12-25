@@ -454,12 +454,14 @@
   // parts: [{label, value, color, tip, onClick}], drawn clockwise in the order given (largest first). The
   // first is centred on 3 o'clock, so the small slices fan out on the left, where their labels have room.
   // Outside each slice: name + percent. Inside, only where the text fits: the dollars. Middle: o.total + o.caption.
+  // o.scale: text size, 1 = as in the other charts.
   function ring(container, parts, o = {}) {
-    const h = o.height || 250, { svg, w } = svgFor(container, h);
+    const h = o.height || 250, { svg, w } = svgFor(container, h), k = o.scale || 1;
+    svg.style.setProperty("--scale", k);
     parts = parts.filter((p) => p.value > 0);
-    const cx = w / 2, cy = h / 2, side = 80;                           // side = room for the labels
+    const cx = w / 2, cy = h / 2, side = 80 * k;                        // side = room for the labels
     if (!parts.length) { text(svg, cx, cy, "No spending yet", { "text-anchor": "middle" }); return; }
-    const R = Math.max(48, Math.min(h / 2 - 20, w / 2 - side)), r = R * 0.44, mid = (R + r) / 2;
+    const R = Math.max(48, Math.min(h / 2 - 20 * k, w / 2 - side)), r = R * 0.44, mid = (R + r) / 2;
     const all = parts.reduce((t, p) => t + p.value, 0), TAU = Math.PI * 2;
     // whole percents that add up to 100 (largest remainders get the leftover points)
     const raw = parts.map((p) => (p.value / all) * 100), pct = raw.map(Math.floor);
@@ -476,15 +478,15 @@
       const s = el("path", { d, fill: p.color, class: "mark", stroke: SURFACE, "stroke-width": 2, "stroke-linejoin": "round" }, g);
       // dollars inside, if all four corners of the text stay within the slice
       // (looked for from the slice's middle outward: a wide amount may only fit nearer the top or bottom)
-      const money = fmt.usd(p.value), hw = (money.length * CHAR_W) / 2 + 2, hh = 6;
+      const money = fmt.usd(p.value), hw = (money.length * CHAR_W * k) / 2 + 2, hh = 6 * k;
       const fits = (a) => { const [tx, ty] = at(a, mid); return [[-hw, -hh], [hw, -hh], [-hw, hh], [hw, hh]].every(([dx, dy]) => {
         const x = tx + dx - cx, y = ty + dy - cy, rad = Math.hypot(x, y), off = Math.atan2(x, -y) - am;
         return rad < R - 4 && rad > r + 3 && Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < (a1 - a0) / 2;
       }); };
       let spot = null;
-      for (let k = 0; k <= 40 && spot == null; k++) for (const a of [am + (k / 80) * (a1 - a0), am - (k / 80) * (a1 - a0)]) if (spot == null && fits(a)) spot = a;
+      for (let n = 0; n <= 40 && spot == null; n++) for (const a of [am + (n / 80) * (a1 - a0), am - (n / 80) * (a1 - a0)]) if (spot == null && fits(a)) spot = a;
       const [tx, ty] = spot == null ? [0, 0] : at(spot, mid);
-      if (spot != null) text(g, tx, ty + 3.7, money, { class: "val", "text-anchor": "middle", "pointer-events": "none", style: `fill:${onColor(p.color)};font-weight:600` });
+      if (spot != null) text(g, tx, ty + 3.7 * k, money, { class: "val", "text-anchor": "middle", "pointer-events": "none", style: `fill:${onColor(p.color)};font-weight:600` });
       hover(s, () => p.tip || `<b>${p.label}</b>${row("spent", fmt.usd2(p.value))}`);
       if (p.onClick) { s.style.cursor = "pointer"; s.addEventListener("click", p.onClick); }
       const [ex, ey] = at(am, R + 9);
@@ -492,22 +494,22 @@
       a0 = a1;
     });
     // two-line labels, pushed apart where slices are thin; a hairline ties a moved label to its slice
-    const gap = 27, lo = 13, hi = h - 14;
+    const gap = 27 * k, lo = 13 * k, hi = h - 14 * k;
     [true, false].forEach((right) => {
       const L = labels.filter((l) => l.right === right).sort((a, b) => a.y - b.y);
       L.forEach((l, i) => { l.y = Math.max(l.y, i ? L[i - 1].y + gap : lo); });
       for (let i = L.length - 1; i >= 0; i--) L[i].y = Math.min(L[i].y, i === L.length - 1 ? hi : L[i + 1].y - gap);
       L.forEach((l) => {
         // keep clear of the ring at the label's final height
-        const dy = Math.max(0, Math.abs(l.y - cy) - 11), clear = dy < R + 6 ? Math.sqrt((R + 6) ** 2 - dy * dy) : 0;
+        const dy = Math.max(0, Math.abs(l.y - cy) - 11 * k), clear = dy < R + 6 ? Math.sqrt((R + 6) ** 2 - dy * dy) : 0;
         const x = right ? Math.max(l.x, cx + clear) : Math.min(l.x, cx - clear), anchor = right ? "start" : "end";
         if (Math.abs(l.y - l.y0) > 7) el("path", { d: `M${l.edge}L${x + (right ? -3 : 3)},${l.y}`, fill: "none", stroke: "#B9B7B0", "stroke-width": 1 }, svg);
-        text(svg, x, l.y - 2, l.p.label, { class: "lab", "text-anchor": anchor });
-        text(svg, x, l.y + 11, l.pct, { class: "val", "text-anchor": anchor });
+        text(svg, x, l.y - 2 * k, l.p.label, { class: "lab", "text-anchor": anchor });
+        text(svg, x, l.y + 11 * k, l.pct, { class: "val", "text-anchor": anchor });
       });
     });
-    text(svg, cx, cy + 2, fmt.usd(o.total ?? all), { "text-anchor": "middle", class: "val ring-total" });
-    if (o.caption) text(svg, cx, cy + 15, o.caption, { "text-anchor": "middle" });
+    text(svg, cx, cy + 2 * k, fmt.usd(o.total ?? all), { "text-anchor": "middle", class: "val ring-total" });
+    if (o.caption) text(svg, cx, cy + 15 * k, o.caption, { "text-anchor": "middle" });
   }
 
   window.Charts = { ring, hbars, columns, signedColumns, lines, heat, smallLines, daily, theme, fmt, showTip, hideTip };

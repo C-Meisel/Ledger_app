@@ -233,10 +233,11 @@
 <footer class="hotkeys">
   <button type="button" id="hk-focus"><kbd>⌥F</kbd><span id="hk-focus-label">Focus mode</span></button>
   <button type="button" id="hk-entry"><kbd>⌥N</kbd>New entry</button>
+  <button type="button" id="hk-dictation"><kbd>⌥D</kbd>Load dictation</button>
   <button type="button" id="hk-todo"><kbd>⌥T</kbd>New to-do</button>
   <span class="browse"><kbd>1</kbd>–<kbd>0</kbd>Go to tab <i>(⌥ while typing)</i></span>
   <span class="browse"><kbd>[</kbd><kbd>]</kbd>Previous / next tab</span>
-  <span><kbd>/</kbd>Entry bar</span>
+  <span class="slash"><kbd>/</kbd>Entry bar</span>
   <span class="extra"><kbd>tab</kbd>Next box</span>
   <span class="extra"><kbd>↵</kbd>Add</span>
   <span><kbd>fn fn</kbd>Dictate</span>
@@ -265,7 +266,7 @@
 
 <div class="modal-bg" id="dictation">
   <div class="modal dictation-modal">
-    <h3>Load dictation</h3>
+    <h3>Load dictation <span class="small">⌥D</span></h3>
     <div id="dict-in">
       <p class="small">Load the file you dictated (Wispr Flow or any text), drop it here, or click in the box and speak. Say a date, then each item and its price. Nothing is saved until you approve it.</p>
       <textarea id="dict-text" class="field" spellcheck="false" placeholder="December 20th, Trader Joe’s 45.20, train 8.50. December 21st, lunch at the noodle bar 14 dollars…"></textarea>

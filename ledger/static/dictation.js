@@ -1,4 +1,4 @@
-/* Load dictation: a dictated file or text becomes draft entries (dictation.py), each one approved, edited or skipped.
+/* Load dictation (⌥D): a dictated file or text becomes draft entries (dictation.py), each one approved, edited or skipped.
    Drafts live only in this window until approved. Closing the popup keeps them; quitting Ledger drops them. */
 const Dictation = (() => {
   let drafts = [], unused = [];

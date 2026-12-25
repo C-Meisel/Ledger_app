@@ -248,10 +248,6 @@ table.lc td.lc-d { width: 200px; white-space: nowrap; font-family: var(--mono); 
 .f-save .kbd { background: #2A2A30; border-color: #3A3A40; color: #DDD; }
 .f-save:hover { background: var(--gold); color: #111; }
 .entry-sub { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 8px 2px 0; }
-.quick-dates { display: inline-flex; border: 1px solid var(--rule); border-radius: 3px; overflow: hidden; background: var(--panel); }
-.quick-dates button { border: 0; border-left: 1px solid var(--rule-2); background: transparent; padding: 2px 9px; font: calc(11.5px * var(--text)) var(--mono); color: var(--ink-2); }
-.quick-dates button:first-child { border-left: 0; }
-.quick-dates button.on { background: var(--ink); color: #fff; }
 .tags-wrap { display: inline-flex; align-items: center; gap: 6px; flex: 1; min-width: 260px; }
 .tags-wrap label { font: 700 calc(9.5px * var(--text)) var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
 .tags-wrap input { flex: 1; padding: 3px 8px; }
@@ -353,7 +349,7 @@ table.eras tr.now td { background: var(--gold-wash); }
 @media (max-width: 1280px) { .sup-grid { grid-template-columns: repeat(3, 1fr); } .sup-grid .kpi:nth-child(n) { border-top: 1px solid var(--rule-2); border-left: 1px solid var(--rule-2); } }
 .modal #entry-box label { display: block; margin: 0; }   /* the settings form grid is not for these */
 /* narrowest windows: last, so it wins over the rules above */
-@media (max-width: 1150px) { .hotkeys { gap: 9px; padding: 0 10px; font-size: calc(10px * var(--text)); } .hotkeys kbd { font-size: calc(10px * var(--text)); padding: 1px 4px; } .topbar .tab { padding: 0 4px; gap: 3px; font-size: calc(10.5px * var(--text)); letter-spacing: 0; } .tab .key { font-size: calc(10px * var(--text)); } .topbar .brand { font-size: calc(14px * var(--text)); gap: 6px; padding: 0 6px; letter-spacing: .06em; } .topbar .gear { font-size: calc(11px * var(--text)); padding: 0 6px; } }
+@media (max-width: 1150px) { .hotkeys { gap: 6px; padding: 0 10px; font-size: calc(10px * var(--text)); } .hotkeys kbd { font-size: calc(10px * var(--text)); padding: 1px 4px; } .topbar .tab { padding: 0 4px; gap: 3px; font-size: calc(10.5px * var(--text)); letter-spacing: 0; } .tab .key { font-size: calc(10px * var(--text)); } .topbar .brand { font-size: calc(14px * var(--text)); gap: 6px; padding: 0 6px; letter-spacing: .06em; } .topbar .gear { font-size: calc(11px * var(--text)); padding: 0 6px; } }
 
 /* ---------- demo mode: a gold hotkey bar, so made-up numbers are not mistaken for real ones ---------- */
 .hotkeys #demo-toggle { margin-left: auto; }

@@ -32,7 +32,7 @@ misc, beer, big, philanthropy, income) override history. Everything is editable 
 and afterwards (click any cell). Dictation: press fn twice (macOS dictation).
 
 ## Dictation
-Read your expenses out loud while you look through your card and bank apps, then press **⌥D** and load the file
+Read your expenses out loud while you look through your card and bank apps, then click **Load dictation** under the entry bar and load the file
 (a Wispr Flow transcript or any text), paste it, or speak into the box. Ledger makes draft entries, and you add,
 edit or skip each one. Nothing is saved before that, and it all happens on this Mac.
 

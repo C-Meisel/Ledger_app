@@ -52,7 +52,7 @@ function bindChrome() {
   $$(".tab").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
   window.addEventListener("hashchange", () => setView(location.hash.slice(1)));
   // Keys (2026-12-21). ⌥ combos are read from e.code, because on a Mac ⌥T types "†" and so on.
-  // ⌥F focus mode on / off · ⌥D dictation (dictation.js). Focus mode has no tabs, so the tab keys are off in it.
+  // ⌥F focus mode on / off. Focus mode has no tabs, so the tab keys are off in it.
   // ⌥N new entry · ⌥T new to-do · ⌥1–⌥0 or 1–0 a tab · [ ] or ⌃⇥ / ⌃⇧⇥ previous / next tab · / entry bar
   document.addEventListener("keydown", (e) => {
     const a = document.activeElement;
@@ -60,7 +60,6 @@ function bindChrome() {
     const plainAlt = e.altKey && !e.metaKey && !e.ctrlKey;
     const tabs = S.view !== "focus";
     if (plainAlt && e.code === "KeyF") { e.preventDefault(); toggleFocus(); }
-    else if (plainAlt && e.code === "KeyD") { e.preventDefault(); Dictation.open(); }
     else if (plainAlt && e.code === "KeyN") { e.preventDefault(); openQuickEntry(); }
     else if (plainAlt && e.code === "KeyT") { e.preventDefault(); openQuickTodo(); }
     else if (tabs && plainAlt && /^Digit[0-9]$/.test(e.code)) { e.preventDefault(); closeQuick(); setView(VIEWS[(+e.code.slice(5) + 9) % 10]); }
@@ -85,7 +84,7 @@ function bindChrome() {
   $("#open-settings").addEventListener("click", openSettings);
   $("#focus-exit").addEventListener("click", toggleFocus);
   $("#hk-focus").addEventListener("click", toggleFocus);
-  $("#hk-dictation").addEventListener("click", () => Dictation.open());
+  $("#open-dictation").addEventListener("click", () => Dictation.open());
   $("#hk-entry").addEventListener("click", openQuickEntry);
   $("#hk-todo").addEventListener("click", openQuickTodo);
   $("#note-add").addEventListener("click", async () => {
@@ -292,14 +291,6 @@ function bindCommand() {
     }
     E.subTouched = true;
   });
-  $$(".quick-dates button").forEach((b) => b.addEventListener("click", () => {
-    const d = new Date(); d.setDate(d.getDate() - +b.dataset.d);
-    date.value = new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
-    markQuickDate();
-    price.focus();
-  }));
-  date.addEventListener("change", markQuickDate);
-  markQuickDate();
   $("#entry").addEventListener("submit", (e) => { e.preventDefault(); commit(); });
   // Enter in any box adds the entry (selects included)
   [price, date, cat, sub, $("#e-tags")].forEach((x) => x.addEventListener("keydown", (e) => {
@@ -355,14 +346,6 @@ function pickSuggestion(r, focusPrice = true) {
   if (focusPrice) $("#e-price").focus();
 }
 
-function markQuickDate() {
-  const v = $("#e-date").value;
-  $$(".quick-dates button").forEach((b) => {
-    const d = new Date(); d.setDate(d.getDate() - +b.dataset.d);
-    b.classList.toggle("on", new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10) === v);
-  });
-}
-
 function resetEntry(keepDate = true) {
   $("#e-name").value = "";
   $("#e-price").value = "";
@@ -371,7 +354,6 @@ function resetEntry(keepDate = true) {
   if (!keepDate) $("#e-date").value = todayISO();
   E.catTouched = false; E.subTouched = false;
   closeAutocomplete();
-  markQuickDate();
 }
 
 async function commit() {
@@ -387,7 +369,6 @@ async function commit() {
       E.catTouched = false; E.subTouched = false;
       setCategory(p.category, p.subcategory);
       if (p.tags.length) $("#e-tags").value = p.tags.filter((t) => t !== "groceries").join(", ");
-      markQuickDate();
       priceTxt = String(p.amount);
     }
   }

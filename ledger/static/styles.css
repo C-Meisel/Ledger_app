@@ -36,7 +36,7 @@ input, select { font: inherit; color: inherit; }
 .topbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: stretch; height: var(--topbar-h);
   background: var(--bar); color: #fff; font-family: var(--mono); font-size: calc(18px * var(--text)); }
 .brand { display: flex; align-items: center; gap: 10px; padding: 0 16px; color: #fff; font-weight: 700; letter-spacing: .12em; }
-.brand .dot { width: 10px; height: 10px; background: var(--gold); border-radius: 50%; }
+.brand img { height: 42px; }      /* the river from AppIcon.icns, without its green square: the bar is that green */
 .tabs { display: flex; }
 .tab { display: flex; align-items: center; gap: 8px; padding: 0 14px; border: 0; background: transparent; color: #fff;
   border-left: 1px solid var(--bar-2); letter-spacing: .04em; text-transform: uppercase; font-family: var(--mono); font-size: calc(16px * var(--text)); }

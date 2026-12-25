@@ -75,8 +75,8 @@ main { padding: 14px 18px calc(var(--keys-h) + 12px); max-width: 1680px; margin:
 .kpi .value small { font-size: calc(13px * var(--text)); color: var(--ink-3); font-weight: 400; }
 .kpi .note { font-size: calc(12px * var(--text)); color: var(--ink-2); margin-top: 2px; }
 .kpi .note b { font-family: var(--mono); font-weight: 600; }
-/* a tile split in two (Month tab: Savings, one side per account) */
-.kpi-split .halves { display: grid; grid-template-columns: 1fr 1fr; margin-top: 3px; }
+/* a tile split in parts (Savings, one per account) */
+.kpi-split .halves { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin-top: 3px; }
 .kpi-split .halves > div { min-width: 0; }
 .kpi-split .halves > div + div { border-left: 1px solid var(--rule-2); padding-left: 10px; }
 .kpi-split .sub { font: 600 calc(10px * var(--text)) var(--mono); color: var(--ink-3); letter-spacing: .04em; }
@@ -361,7 +361,12 @@ body:not(.focus) #focus-exit { display: none; }
 body.focus:not(.demo) #demo-toggle { display: none; }      /* in the demo it is the way out */
 #view-focus { max-width: 1120px; margin: 0 auto; padding-top: 3vh; }
 #view-focus #entry-box { margin-bottom: 22px; }
-.kpis.three { grid-template-columns: repeat(3, 1fr); }
+#focus-kpis { grid-template-columns: 1fr 1fr .8fr 1.7fr; }
+@media (max-width: 1100px) {
+  #focus-kpis { grid-template-columns: 1fr 1fr; }
+  #focus-kpis .kpi:nth-child(3) { border-left: 0; }
+  #focus-kpis .kpi:nth-child(n+3) { border-top: 1px solid var(--rule-2); }
+}
 #view-focus .kpis { margin-bottom: 16px; }
 #view-focus .panel h2 { font-size: calc(16.5px * var(--text) * var(--head)); }     /* 50% up, like the chart under it (scale in app.js) */
 

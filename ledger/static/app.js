@@ -235,6 +235,18 @@ function goalNote(saved, goal) {
   return { note: saved >= goal ? `<b class="under">goal met</b>${saved > goal ? ` · ${fmt.usd(saved - goal)} extra` : ""}` : `<b>${fmt.usd(goal - saved)}</b> to go`,
     meter: `<div class="meter"><span class="${saved >= goal ? "met" : ""}" style="width:${Math.min(100, (saved / goal) * 100)}%"></span></div>` };
 }
+// Savings = the Investments category, split by account. Each account's amount is typed in place and saved as an
+// Investments entry. `rows` may hold other categories too. withTotal: the total gets a part of its own (focus mode).
+function savingsTile(id, title, period, rows, goal, withTotal) {
+  const mine = rows.filter((r) => r.category === "invest"), saved = sum(mine.map((r) => r.amount)), gn = goalNote(saved, goal);
+  const accounts = S.meta.savings_accounts || [], part = (name, value) => `<div><div class="sub">${name}</div><div class="value">${value}</div></div>`;
+  const html = `<div class="kpi kpi-split"><div class="split-head"><div class="label">${title}</div>` +
+    `<div class="goal" title="Set on the Dashboard">Goal ${goal ? fmt.usd(goal) : "–"}</div></div><div class="halves">` +
+    (withTotal ? part("Total", fmt.usd(saved)) : "") +
+    accounts.map((a, i) => part(esc(a), money(id + i, sum(mine.filter((r) => r.subcategory === a).map((r) => r.amount)), "Click to type this month's amount"))).join("") + "</div>" +
+    `<div class="note">${withTotal ? "" : `total <b>${fmt.usd2(saved)}</b> · `}${gn.note}</div>${gn.meter}</div>`;
+  return { html, bind: () => accounts.forEach((a, i) => bindMoney(id + i, (v) => saveSavings(period, a, v))) };
+}
 async function saveGoal(period, goal) {
   const before = S.meta.settings.budget_eras;
   const put = (r) => { S.meta.settings = r.settings; S.meta.budgets = r.budgets; };
@@ -408,9 +420,14 @@ function btYearKpi(bt) {
     `${signed(bt.ytd)} ${bt.rollover < 0 ? "−" : "+"} <b>${fmt.usd(Math.abs(bt.rollover))}</b> from ${bt.year - 1}`);
 }
 
-const weekKpi = (d) => {
+// "Dec 21–27", or "Dec 28–Jan 3" across months
+const weekDates = (w) => {
+  const a = new Date(w.start + "T12:00"), b = new Date(w.end + "T12:00");
+  return `${MON[a.getMonth()]} ${a.getDate()}–${a.getMonth() === b.getMonth() ? "" : MON[b.getMonth()] + " "}${b.getDate()}`;
+};
+const weekKpi = (d, title = "This week") => {
   const wk = d.this_week || { total: 0 };
-  return kpi("This week", `${fmt.usd(wk.total)}<small> / ${fmt.usd(d.weekly_budget)}</small>`,
+  return kpi(title, `${fmt.usd(wk.total)}<small> / ${fmt.usd(d.weekly_budget)}</small>`,
     wk.total <= d.weekly_budget ? `<b class="under">${fmt.usd(d.weekly_budget - wk.total)}</b> left this week` : `<b class="over">${fmt.usd(wk.total - d.weekly_budget)}</b> over this week`,
     { value: wk.total, max: d.weekly_budget, pace: ((new Date(d.today + "T12:00").getDay() + 6) % 7 + 1) / 7 });
 };
@@ -433,12 +450,13 @@ function monthRing(box, d, height, onClick, scale) {
 // ================================================================== FOCUS MODE
 async function renderFocus() {
   const d = await api.get("/api/dashboard");
+  const inv = await api.get(`/api/transactions?category=invest&period=${d.period}`);
   if (S.view !== "focus") return;
-  const mon = MON[+d.period.slice(5) - 1], goal = d.era.house_saving || 0, saved = d.month.categories.invest || 0, gn = goalNote(saved, goal);
-  $("#focus-kpis").innerHTML = weekKpi(d) + monthKpi(d) +
-    `<div class="kpi"><div class="label">${mon} savings</div><div class="value">${fmt.usd(saved)}<small> / ${goal ? fmt.usd(goal) : "–"}</small></div><div class="note">${gn.note}</div>${gn.meter}</div>`;
+  const mon = MON[+d.period.slice(5) - 1], sv = savingsTile("f-acc", `${mon} savings`, d.period, inv, d.era.house_saving || 0, true);
+  setKpis($("#focus-kpis"),
+    weekKpi(d, d.this_week ? `This week (${weekDates(d.this_week)})` : undefined) + monthKpi(d) + kpi(`${mon} income`, fmt.usd(d.month.income)) + sv.html, sv.bind);
   $("#focus-month-title").textContent = `${mon} by category`;
-  monthRing($("#c-focus-cats"), d, 385, undefined, 1.5);      // text 50% bigger, to read at a glance
+  monthRing($("#c-focus-cats"), d, 375, undefined, 1.5);      // text 50% bigger, to read at a glance
 }
 
 async function renderDash() {
@@ -471,11 +489,10 @@ async function renderDash() {
 
   const exclNames = (d.settings.weekly_excludes || []).map(label).join(", ");
   $("#week-sub").textContent = `All but ${exclNames || "nothing"} · tick = ${fmt.usd(d.weekly_budget)} budget`;
-  const wl = (w) => { const a = new Date(w.start + "T12:00"), b = new Date(w.end + "T12:00"); return `${MON[a.getMonth()]} ${a.getDate()}–${a.getMonth() === b.getMonth() ? "" : MON[b.getMonth()] + " "}${b.getDate()}`; };
   Charts.hbars($("#c-weeks"), d.weeks.map((w) => ({
-    label: (w.current ? "▸ " : "") + wl(w), value: w.total, ref: d.weekly_budget,
+    label: (w.current ? "▸ " : "") + weekDates(w), value: w.total, ref: d.weekly_budget,
     segments: d.weekly_categories.filter((k) => w.categories[k]).map((k) => ({ value: w.categories[k], color: color(k) })),
-    tip: `<b>${wl(w)}</b>` + d.weekly_categories.filter((k) => w.categories[k]).map((k) => `<div class="r"><span><span class="swatch" style="background:${color(k)}"></span> ${label(k)}</span><span>${fmt.usd2(w.categories[k])}</span></div>`).join("") + `<div class="r"><span>total</span><span>${fmt.usd2(w.total)}</span></div><div class="r"><span>budget</span><span>${fmt.usd(d.weekly_budget)}</span></div>`,
+    tip: `<b>${weekDates(w)}</b>` + d.weekly_categories.filter((k) => w.categories[k]).map((k) => `<div class="r"><span><span class="swatch" style="background:${color(k)}"></span> ${label(k)}</span><span>${fmt.usd2(w.categories[k])}</span></div>`).join("") + `<div class="r"><span>total</span><span>${fmt.usd2(w.total)}</span></div><div class="r"><span>budget</span><span>${fmt.usd(d.weekly_budget)}</span></div>`,
   })), { refName: "weekly budget", labelW: 92, rowH: Math.min(38, Math.floor((DH - 20) / d.weeks.length)), barH: 18 });
 
   // pace: cumulative spend this month vs even pace, and last month
@@ -618,15 +635,7 @@ async function renderMonth() {
   const idx = hist.months.findIndex((x) => x.period === p);
   const before = hist.months.filter((x) => x.period < p).slice(-12);
   const avg = (k) => (before.length ? sum(before.map((x) => x.categories[k])) / before.length : 0);
-  // Savings = the Investments category, split by account
-  const inv = (sub) => sum(rows.filter((r) => r.category === "invest" && r.subcategory === sub).map((r) => r.amount));
-  const accounts = S.meta.savings_accounts || [], saved = byCat.invest || 0;
-  // Goal: set on the Dashboard. The two amounts are editable and are saved as Investments entries.
-  const goal = budgetFor(p).house_saving || 0, gn = goalNote(saved, goal);
-  const savingsKpi = `<div class="kpi kpi-split"><div class="split-head"><div class="label">Savings</div>` +
-    `<div class="goal" title="Set on the Dashboard">Goal ${goal ? fmt.usd(goal) : "–"}</div></div><div class="halves">` +
-    accounts.map((a, i) => `<div><div class="sub">${esc(a)}</div><div class="value">${money("m-acc" + i, inv(a), "Click to type this month's amount")}</div></div>`).join("") + "</div>" +
-    `<div class="note">total <b>${fmt.usd2(saved)}</b> · ${gn.note}</div>${gn.meter}</div>`;
+  const sv = savingsTile("m-acc", "Savings", p, rows, budgetFor(p).house_saving || 0);
   // Big Things fund for this month: income − expenses − philanthropy − investments; balance after the month
   const btm = bt && bt.months.find((x) => x.period === p);
   const btKpi = btm
@@ -637,11 +646,8 @@ async function renderMonth() {
     kpi("Expenses", fmt.usd2(exp), `${exp <= budget ? '<b class="under">' + fmt.usd(budget - exp) + "</b> under" : '<b class="over">' + fmt.usd(exp - budget) + "</b> over"} ${fmt.usd(budget)} budget`, { value: exp, max: budget }) +
     kpi("Income", fmt.usd2(inc), "") +
     kpi("Net", `<span class="${inc - exp >= 0 ? "under" : "over"}">${fmt.usd2(inc - exp)}</span>`, inc > 0 ? `saved ${Math.round(((inc - exp) / inc) * 100)}% of income` : "") +
-    savingsKpi +
-    btKpi,
-    () => {
-      accounts.forEach((a, i) => bindMoney("m-acc" + i, (v) => saveSavings(p, a, v)));
-    });
+    sv.html +
+    btKpi, sv.bind);
 
   const shown = filter === "all" ? rows : rows.filter((r) => (filter === "transit" ? r.subcategory === "Transit" : r.category === filter));
   $("#month-cat-total").innerHTML = filter === "all" ? ""

@@ -177,7 +177,7 @@ table.heat tr.sum td { border-top: 1px solid var(--ink); font-weight: 600; }
 .chart text.val { font-family: var(--mono); fill: var(--ink); font-size: calc(10.5px * var(--text) * var(--scale, 1)); }
 .chart text.ring-total { font-size: calc(15px * var(--text) * var(--scale, 1)); font-weight: 600; }
 .chart text.lab { fill: var(--ink); font-size: calc(11.5px * var(--text) * var(--scale, 1)); }
-.chart text.ref { fill: var(--ink-2); font-family: var(--mono); font-size: calc(10px * var(--text)); }
+.chart text.ref { fill: var(--ink-2); font-family: var(--mono); font-size: calc(10px * var(--text) * var(--scale, 1)); }
 .chart .axis line, .chart .axis path { stroke: #C9C7C0; stroke-width: 1; }
 .chart .grid line { stroke: var(--rule-2); stroke-width: 1; }
 .chart .refline { stroke: var(--purple); stroke-width: 1.5; stroke-dasharray: 6 4; fill: none; }
@@ -368,7 +368,8 @@ body.focus:not(.demo) #demo-toggle { display: none; }      /* in the demo it is 
   #focus-kpis .kpi:nth-child(n+3) { border-top: 1px solid var(--rule-2); }
 }
 #view-focus .kpis { margin-bottom: 16px; }
-#view-focus .panel h2 { font-size: calc(16.5px * var(--text) * var(--head)); }     /* 50% up, like the chart under it (scale in app.js) */
+#view-focus .panel h2 { font-size: calc(16.5px * var(--text) * var(--head)); }     /* 50% up, like the charts under them (scale in app.js) */
+#view-focus .panel .sub { font-size: calc(16px * var(--text)); margin: 4px 0 8px; }
 
 /* ---------- dictation ---------- */
 .modal.dictation-modal { width: 1280px; max-width: 95vw; max-height: 84vh; overflow: auto; }

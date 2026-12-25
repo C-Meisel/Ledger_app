@@ -439,6 +439,17 @@ const monthKpi = (d) => {
     m.expenses <= m.budget ? `<b class="under">${fmt.usd(m.budget - m.expenses)}</b> left · day ${m.day} of ${m.days}` : `<b class="over">${fmt.usd(m.expenses - m.budget)}</b> over budget`,
     { value: m.expenses, max: m.budget, pace: evenPace(m, m.day) / m.budget });
 };
+// Each week of the month against the weekly budget, stacked by category. `sub` = the line under the title.
+function weekBars(box, sub, d, height, scale = 1) {
+  const cats = (w) => d.weekly_categories.filter((k) => w.categories[k]);
+  const exclNames = (d.settings.weekly_excludes || []).map(label).join(", ");
+  sub.textContent = `All but ${exclNames || "nothing"} · tick = ${fmt.usd(d.weekly_budget)} budget`;
+  Charts.hbars(box, d.weeks.map((w) => ({
+    label: (w.current ? "▸ " : "") + weekDates(w), value: w.total, ref: d.weekly_budget,
+    segments: cats(w).map((k) => ({ value: w.categories[k], color: color(k) })),
+    tip: `<b>${weekDates(w)}</b>` + cats(w).map((k) => `<div class="r"><span><span class="swatch" style="background:${color(k)}"></span> ${label(k)}</span><span>${fmt.usd2(w.categories[k])}</span></div>`).join("") + `<div class="r"><span>total</span><span>${fmt.usd2(w.total)}</span></div><div class="r"><span>budget</span><span>${fmt.usd(d.weekly_budget)}</span></div>`,
+  })), { refName: "weekly budget", scale, labelW: 92 * scale, rowH: Math.min(38 * scale, Math.floor((height - 20 * scale) / d.weeks.length)), barH: 18 * scale });
+}
 // Share of this month's spending by category. `onClick` is left out in focus mode, where there is nowhere to go.
 function monthRing(box, d, height, onClick, scale) {
   const mc = EXP().map((k) => ({ k, v: d.month.categories[k] || 0, a: d.avg12[k] || 0 })).sort((a, b) => b.v - a.v || b.a - a.a);
@@ -456,7 +467,10 @@ async function renderFocus() {
   setKpis($("#focus-kpis"),
     weekKpi(d, d.this_week ? `This week (${weekDates(d.this_week)})` : undefined) + monthKpi(d) + kpi(`${mon} income`, fmt.usd(d.month.income)) + sv.html, sv.bind);
   $("#focus-month-title").textContent = `${mon} by category`;
-  monthRing($("#c-focus-cats"), d, 375, undefined, 1.5);      // text 50% bigger, to read at a glance
+  // text 50% bigger than on the Dashboard, to read at a glance
+  $("#focus-weeks-title").textContent = `${mon} by week`;
+  weekBars($("#c-focus-weeks"), $("#focus-weeks-sub"), d, 330, 1.5);
+  monthRing($("#c-focus-cats"), d, 360, undefined, 1.5);
 }
 
 async function renderDash() {
@@ -487,13 +501,7 @@ async function renderDash() {
   $("#dash-month-title").textContent = `${MON[curMonth - 1]} by category`;
   monthRing($("#c-month-cats"), d, DH, () => { S.period = d.period; setView("month"); });
 
-  const exclNames = (d.settings.weekly_excludes || []).map(label).join(", ");
-  $("#week-sub").textContent = `All but ${exclNames || "nothing"} · tick = ${fmt.usd(d.weekly_budget)} budget`;
-  Charts.hbars($("#c-weeks"), d.weeks.map((w) => ({
-    label: (w.current ? "▸ " : "") + weekDates(w), value: w.total, ref: d.weekly_budget,
-    segments: d.weekly_categories.filter((k) => w.categories[k]).map((k) => ({ value: w.categories[k], color: color(k) })),
-    tip: `<b>${weekDates(w)}</b>` + d.weekly_categories.filter((k) => w.categories[k]).map((k) => `<div class="r"><span><span class="swatch" style="background:${color(k)}"></span> ${label(k)}</span><span>${fmt.usd2(w.categories[k])}</span></div>`).join("") + `<div class="r"><span>total</span><span>${fmt.usd2(w.total)}</span></div><div class="r"><span>budget</span><span>${fmt.usd(d.weekly_budget)}</span></div>`,
-  })), { refName: "weekly budget", labelW: 92, rowH: Math.min(38, Math.floor((DH - 20) / d.weeks.length)), barH: 18 });
+  weekBars($("#c-weeks"), $("#week-sub"), d, DH);
 
   // pace: cumulative spend this month vs even pace, and last month
   const [txs, prev] = await Promise.all([api.get(`/api/transactions?period=${d.period}`), api.get(`/api/transactions?period=${prevPeriod(d.period)}`)]);

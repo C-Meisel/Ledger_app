@@ -8,7 +8,7 @@
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><span class="dot"></span>LEDGER</div>
+  <div class="brand"><img src="/static/logo.png" alt="">LEDGER</div>
   <nav class="tabs" id="tabs">
     <button class="tab" data-view="dash"><span class="key">1</span>Dashboard</button>
     <button class="tab" data-view="month"><span class="key">2</span>Month</button>
@@ -30,8 +30,11 @@
   <!-- ================= FOCUS MODE: what the app opens to. Enter data and get out; no tabs, nothing to browse. ================= -->
   <section class="view" id="view-focus">
     <div id="entry-focus"></div>
-    <div class="kpis three" id="focus-kpis"></div>
-    <div class="panel"><h2 id="focus-month-title">This month by category</h2><div class="chart" id="c-focus-cats"></div></div>
+    <div class="kpis" id="focus-kpis"></div>
+    <div class="row cols-2">
+      <div class="panel"><h2 id="focus-weeks-title">This month by week</h2><p class="sub" id="focus-weeks-sub"></p><div class="chart" id="c-focus-weeks"></div></div>
+      <div class="panel"><h2 id="focus-month-title">This month by category</h2><div class="chart" id="c-focus-cats"></div></div>
+    </div>
   </section>
 
   <!-- ================= DASHBOARD ================= -->

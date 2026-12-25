@@ -8,8 +8,9 @@ and a native window. Nothing is sent anywhere.
 - `../.venv/bin/python desktop.py` (native window), or `../.venv/bin/python server.py` → http://127.0.0.1:5057
 
 ## Focus mode
-Ledger opens in focus mode: the entry bar, this week's and this month's budget, savings, and the month's
-spending by category. No tabs, so you enter your data and get out. **⌥F** (or Settings) shows all the tabs and goes back.
+Ledger opens in focus mode: the entry bar, this week's and this month's budget, the month's income and savings
+(click an account's amount to type it in), and the month's spending by week and by category. No tabs, so you
+enter your data and get out. **⌥F** (or Settings) shows all the tabs and goes back.
 
 ## Demo mode
 **Demo mode**, at the right of the hotkey bar, opens the app with a made-up person's finances, for showing

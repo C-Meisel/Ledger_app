@@ -97,10 +97,12 @@
     return black >= white ? "#000000" : "#FFFFFF";
   }
 
+  // o.scale: text size, 1 = as in the other charts (the caller sizes labelW, rowH and barH to match).
   function hbars(container, items, o = {}) {
-    const rowH = o.rowH || 22, barH = Math.min(o.barH || 14, 24), labelW = o.labelW || 96, valW = o.valW || 64;
-    const h = items.length * rowH + (o.refName ? 16 : 4);
+    const k = o.scale || 1, rowH = o.rowH || 22, barH = Math.min(o.barH || 14, 24 * k), labelW = o.labelW || 96, valW = o.valW || 64 * k;
+    const h = items.length * rowH + (o.refName ? 16 * k : 4);
     const { svg, w } = svgFor(container, h);
+    svg.style.setProperty("--scale", k);
     const plotW = Math.max(40, w - labelW - valW);
     const max = o.max || niceMax(Math.max(1, ...items.map((d) => Math.max(d.value, d.ref || 0))));
     const xs = (v) => labelW + (Math.max(0, v) / max) * plotW;
@@ -108,7 +110,7 @@
     items.forEach((d, i) => {
       const y = i * rowH + (rowH - barH) / 2;
       const g = el("g", { class: "m" }, svg);
-      text(g, labelW - 8, y + barH / 2 + 4, d.label, { "text-anchor": "end", class: "lab" });
+      text(g, labelW - 8, y + barH / 2 + 4 * k, d.label, { "text-anchor": "end", class: "lab" });
       if (d.segments) {
         let x0 = 0;
         d.segments.forEach((s, j) => {
@@ -123,8 +125,8 @@
         const xr = xs(d.ref);
         el("line", { x1: xr, x2: xr, y1: y - 3, y2: y + barH + 3, stroke: "#16161A", "stroke-width": 2 }, g);
       }
-      const vs = (o.fmt || fmt.usd)(d.value), ty = y + barH / 2 + 3.5;
-      const tw = vs.length * CHAR_W, xe = xs(d.value);
+      const vs = (o.fmt || fmt.usd)(d.value), ty = y + barH / 2 + 3.5 * k;
+      const tw = vs.length * CHAR_W * k, xe = xs(d.value);
       let xt = xe - 5; // right edge of the number
       if (d.ref != null) { const xr = xs(d.ref); if (xr < xt + 3 && xr > xt - tw - 3) xt = xr - 5; } // keep clear of the tick
       if (!d.segments && d.value > 0 && xt - labelW >= tw + 5) {
@@ -140,8 +142,8 @@
       hover(hit, () => d.tip || `<b>${d.label}</b>${row("value", fmt.usd2(d.value))}${d.ref != null ? row(o.refName || "reference", fmt.usd2(d.ref)) : ""}`);
     });
     if (o.refName) {
-      const y = items.length * rowH + 12;
-      el("line", { x1: labelW, x2: labelW, y1: y - 9, y2: y + 1, stroke: "#16161A", "stroke-width": 2 }, svg);
+      const y = items.length * rowH + 12 * k;
+      el("line", { x1: labelW, x2: labelW, y1: y - 9 * k, y2: y + 1, stroke: "#16161A", "stroke-width": 2 }, svg);
       text(svg, labelW + 6, y, "= " + o.refName, { class: "ref" });
     }
   }

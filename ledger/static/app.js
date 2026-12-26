@@ -443,6 +443,12 @@ const monthKpi = (d, over) => {      // over: the month has ended, so nothing is
     m.expenses <= m.budget ? `<b class="under">${fmt.usd(m.budget - m.expenses)}</b> ${over ? "under budget" : `left · day ${m.day} of ${m.days}`}` : `<b class="over">${fmt.usd(m.expenses - m.budget)}</b> over budget`,
     { value: m.expenses, max: m.budget, pace: over ? null : evenPace(m, m.day) / m.budget });
 };
+// Income with net under it. Net = income − expenses, as on the Month and Year tabs.
+const incomeKpi = (d) => {
+  const mon = MON[+d.period.slice(5) - 1], { income, expenses } = d.month;
+  return `<div class="kpi"><div class="label">${mon} income</div><div class="value">${fmt.usd(income)}</div>
+    <div class="label net">${mon} net</div><div class="value">${fmt.usd(income - expenses)}</div></div>`;
+};
 // A past month has no "this week": its average week instead, over the same categories as the weekly budget.
 const avgWeekKpi = (d) => {
   const avg = (sum(d.weekly_categories.map((k) => d.month.categories[k])) / d.month.days) * 7, b = d.weekly_budget;
@@ -492,7 +498,7 @@ async function renderFocus() {
   }
   const mon = MON[+d.period.slice(5) - 1], sv = savingsTile("f-acc", `${mon} savings`, d.period, inv, d.era.house_saving || 0, true);
   setKpis($("#focus-kpis"),
-    (past ? avgWeekKpi(d) : weekKpi(d, d.this_week ? `This week (${weekDates(d.this_week)})` : undefined)) + monthKpi(d, past) + kpi(`${mon} income`, fmt.usd(d.month.income)) + sv.html, sv.bind);
+    (past ? avgWeekKpi(d) : weekKpi(d, d.this_week ? `This week (${weekDates(d.this_week)})` : undefined)) + monthKpi(d, past) + incomeKpi(d) + sv.html, sv.bind);
   $("#focus-month-title").textContent = `${mon} by category`;
   // text 50% bigger than on the Dashboard, to read at a glance
   $("#focus-weeks-title").textContent = `${mon} by week`;

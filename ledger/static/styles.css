@@ -365,6 +365,7 @@ body.focus:not(.demo) #demo-toggle { display: none; }      /* in the demo it is 
 .focus-month .btn:disabled { opacity: .35; cursor: default; }
 #view-focus #entry-box { margin-bottom: 16px; }
 #focus-kpis { grid-template-columns: 1fr 1fr .8fr 1.7fr; }
+#focus-kpis .label.net { margin-top: 8px; }
 @media (max-width: 1100px) {
   #focus-kpis { grid-template-columns: 1fr 1fr; }
   #focus-kpis .kpi:nth-child(3) { border-left: 0; }

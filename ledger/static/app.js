@@ -84,6 +84,9 @@ function bindChrome() {
   $("#s-era-add").addEventListener("click", () => { const rows = readEras(); const last = rows[rows.length - 1] || {}; rows.push({ ...last, start: todayISO() }); drawEras(rows); });
   $("#open-settings").addEventListener("click", openSettings);
   $("#focus-exit").addEventListener("click", toggleFocus);
+  $("#focus-prev").addEventListener("click", () => focusMonth(prevPeriod(S.focusPeriod || todayISO().slice(0, 7))));
+  $("#focus-next").addEventListener("click", () => focusMonth(nextPeriod(S.focusPeriod || todayISO().slice(0, 7))));
+  $("#focus-now").addEventListener("click", () => focusMonth(null));
   $("#hk-focus").addEventListener("click", toggleFocus);
   $("#open-dictation").addEventListener("click", () => Dictation.open());
   $("#hk-dictation").addEventListener("click", () => Dictation.open());
@@ -169,6 +172,7 @@ function setView(v) {
   S.view = v;
   const focus = v === "focus";
   if (!focus) S.lastTab = v;
+  S.focusPeriod = null;                          // focus mode always starts on this month
   document.body.classList.toggle("focus", focus);
   $("#hk-focus-label").textContent = focus ? "All tabs" : "Focus mode";
   if (entryHome() && !entryHome().contains($("#entry-box"))) { closeQuick(); entryHome().appendChild($("#entry-box")); }
@@ -433,11 +437,23 @@ const weekKpi = (d, title = "This week") => {
 };
 // Even pace: starts at rent on day 1 (rent is gone at once) and reaches the monthly budget on the last day.
 const evenPace = (m, day) => m.rent + ((m.budget - m.rent) * (day - 1)) / (m.days - 1);
-const monthKpi = (d) => {
+const monthKpi = (d, over) => {      // over: the month has ended, so nothing is "left" and there is no pace
   const m = d.month;
   return kpi(`${MON[+d.period.slice(5) - 1]} spend`, `${fmt.usd(m.expenses)}<small> / ${fmt.usd(m.budget)}</small>`,
-    m.expenses <= m.budget ? `<b class="under">${fmt.usd(m.budget - m.expenses)}</b> left · day ${m.day} of ${m.days}` : `<b class="over">${fmt.usd(m.expenses - m.budget)}</b> over budget`,
-    { value: m.expenses, max: m.budget, pace: evenPace(m, m.day) / m.budget });
+    m.expenses <= m.budget ? `<b class="under">${fmt.usd(m.budget - m.expenses)}</b> ${over ? "under budget" : `left · day ${m.day} of ${m.days}`}` : `<b class="over">${fmt.usd(m.expenses - m.budget)}</b> over budget`,
+    { value: m.expenses, max: m.budget, pace: over ? null : evenPace(m, m.day) / m.budget });
+};
+// Income with net under it. Net = income − expenses, as on the Month and Year tabs.
+const incomeKpi = (d) => {
+  const mon = MON[+d.period.slice(5) - 1], { income, expenses } = d.month;
+  return `<div class="kpi"><div class="label">${mon} income</div><div class="value">${fmt.usd(income)}</div>
+    <div class="label net">${mon} net</div><div class="value ${income - expenses >= 0 ? "under" : "over"}">${fmt.usd(income - expenses)}</div></div>`;
+};
+// A past month has no "this week": its average week instead, over the same categories as the weekly budget.
+const avgWeekKpi = (d) => {
+  const avg = (sum(d.weekly_categories.map((k) => d.month.categories[k])) / d.month.days) * 7, b = d.weekly_budget;
+  return kpi(`${MON[+d.period.slice(5) - 1]} average week`, `${fmt.usd(avg)}<small> / ${fmt.usd(b)}</small>`,
+    avg <= b ? `<b class="under">${fmt.usd(b - avg)}</b> under budget` : `<b class="over">${fmt.usd(avg - b)}</b> over budget`, { value: avg, max: b });
 };
 // Each week of the month against the weekly budget, stacked by category. `sub` = the line under the title.
 function weekBars(box, sub, d, height, scale = 1) {
@@ -459,18 +475,35 @@ function monthRing(box, d, height, onClick, scale) {
 }
 
 // ================================================================== FOCUS MODE
+// The month shown: S.focusPeriod, or null for this month. The entry bar is not tied to it.
+function focusMonth(p) {
+  const now = todayISO().slice(0, 7);
+  if (p && p < `${S.meta.years[0] || now.slice(0, 4)}-01`) return;
+  S.focusPeriod = p && p < now ? p : null;
+  renderFocus();
+}
 async function renderFocus() {
-  const d = await api.get("/api/dashboard");
-  const inv = await api.get(`/api/transactions?category=invest&period=${d.period}`);
-  if (S.view !== "focus") return;
+  const now = todayISO().slice(0, 7), past = S.focusPeriod, p = past || now;
+  $("#focus-month").textContent = new Date(p + "-15T12:00").toLocaleDateString("en-US", { month: "long", year: "numeric" });
+  $("#focus-prev").disabled = p <= `${S.meta.years[0] || now.slice(0, 4)}-01`;
+  $("#focus-next").disabled = $("#focus-now").hidden = !past;
+  // a past month is read as of its last day
+  const [d, inv] = await Promise.all([api.get("/api/dashboard" + (past ? `?today=${p}-${new Date(+p.slice(0, 4), +p.slice(5), 0).getDate()}` : "")),
+    api.get(`/api/transactions?category=invest&period=${p}`)]);
+  if (S.view !== "focus" || S.focusPeriod !== past) return;      // left, or another month was picked meanwhile
+  if (past) {      // the budget in force on the 1st, as on the Month tab
+    const era = budgetFor(p);
+    Object.assign(d, { era, weekly_budget: era.weekly, weeks: d.weeks.map((w) => ({ ...w, current: false })) });
+    d.month.budget = era.monthly;
+  }
   const mon = MON[+d.period.slice(5) - 1], sv = savingsTile("f-acc", `${mon} savings`, d.period, inv, d.era.house_saving || 0, true);
   setKpis($("#focus-kpis"),
-    weekKpi(d, d.this_week ? `This week (${weekDates(d.this_week)})` : undefined) + monthKpi(d) + kpi(`${mon} income`, fmt.usd(d.month.income)) + sv.html, sv.bind);
+    (past ? avgWeekKpi(d) : weekKpi(d, d.this_week ? `This week (${weekDates(d.this_week)})` : undefined)) + monthKpi(d, past) + incomeKpi(d) + sv.html, sv.bind);
   $("#focus-month-title").textContent = `${mon} by category`;
   // text 50% bigger than on the Dashboard, to read at a glance
   $("#focus-weeks-title").textContent = `${mon} by week`;
-  weekBars($("#c-focus-weeks"), $("#focus-weeks-sub"), d, 330, 1.5);
-  monthRing($("#c-focus-cats"), d, 360, undefined, 1.5);
+  weekBars($("#c-focus-weeks"), $("#focus-weeks-sub"), d, 312, 1.5);
+  monthRing($("#c-focus-cats"), d, 345, undefined, 1.5);
 }
 
 async function renderDash() {

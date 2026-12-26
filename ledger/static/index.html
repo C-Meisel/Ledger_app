@@ -29,6 +29,12 @@
 <main>
   <!-- ================= FOCUS MODE: what the app opens to. Enter data and get out; no tabs, nothing to browse. ================= -->
   <section class="view" id="view-focus">
+    <div class="focus-month">
+      <button type="button" class="btn ghost" id="focus-prev" title="Month before" aria-label="Month before">◀</button>
+      <button type="button" class="btn ghost" id="focus-next" title="Month after" aria-label="Month after">▶</button>
+      <span class="title" id="focus-month" aria-live="polite"></span>
+      <button type="button" class="btn ghost" id="focus-now">Back to this month</button>
+    </div>
     <div id="entry-focus"></div>
     <div class="kpis" id="focus-kpis"></div>
     <div class="row cols-2">

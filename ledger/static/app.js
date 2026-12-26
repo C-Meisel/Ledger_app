@@ -447,7 +447,7 @@ const monthKpi = (d, over) => {      // over: the month has ended, so nothing is
 const incomeKpi = (d) => {
   const mon = MON[+d.period.slice(5) - 1], { income, expenses } = d.month;
   return `<div class="kpi"><div class="label">${mon} income</div><div class="value">${fmt.usd(income)}</div>
-    <div class="label net">${mon} net</div><div class="value">${fmt.usd(income - expenses)}</div></div>`;
+    <div class="label net">${mon} net</div><div class="value ${income - expenses >= 0 ? "under" : "over"}">${fmt.usd(income - expenses)}</div></div>`;
 };
 // A past month has no "this week": its average week instead, over the same categories as the weekly budget.
 const avgWeekKpi = (d) => {

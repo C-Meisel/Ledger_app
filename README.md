@@ -20,3 +20,6 @@ To make a double-click app, run `ledger/make_app.sh`.
 ## What is not in this repo
 No financial data, mine or yours. The database and your own figures (`ledger/data/`) stay on your computer.
 `.gitignore` leaves out everything that is not listed in it.
+
+## License
+MIT. See [LICENSE](LICENSE).

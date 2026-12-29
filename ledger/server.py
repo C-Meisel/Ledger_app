@@ -9,7 +9,7 @@ import os
 import statistics
 from collections import defaultdict
 
-from flask import Flask, Response, jsonify, request, send_from_directory
+from flask import Flask, Response, abort, jsonify, request, send_from_directory
 
 import db
 import demo
@@ -21,6 +21,16 @@ import trips as trip_seed
 
 PORT = int(os.environ.get("LEDGER_PORT", 5057))
 app = Flask(__name__, static_folder="static", static_url_path="/static")
+
+
+@app.before_request
+def only_this_app():
+    """Refuse requests that a website open in your browser could send here. The host check stops a site whose
+    address is pointed at 127.0.0.1 from reading the ledger; the origin check stops any other site from writing to it."""
+    if request.host.rsplit(":", 1)[0] not in ("127.0.0.1", "localhost"):
+        abort(403)
+    if request.method not in ("GET", "HEAD", "OPTIONS") and request.headers.get("Origin", request.host_url[:-1]) != request.host_url[:-1]:
+        abort(403)
 
 db.DEFAULT_SETTINGS.update({
     # Used before the first budget row in Settings, and until data/personal.json sets one.

@@ -32,11 +32,30 @@ function budgetFor(period) {
 const ym = (y, m) => `${y}-${String(m).padStart(2, "0")}`;
 
 // ------------------------------------------------------------------ boot
-async function boot() {
-  S.meta = await api.get("/api/meta");
+async function loadMeta() {
+  const meta = await api.get("/api/meta");
   const rank = (k) => (SHEET_ORDER.indexOf(k) + 1) || 99;
-  S.meta.categories = Object.fromEntries(Object.entries(S.meta.categories).sort((a, b) => rank(a[0]) - rank(b[0])));
-  const t = todayISO();
+  meta.categories = Object.fromEntries(Object.entries(meta.categories).sort((a, b) => rank(a[0]) - rank(b[0])));
+  S.meta = meta;
+}
+
+// Ledger can stay open for days. Once the date changes, whatever still shows the old day, month or year moves
+// on, so a new year gets its tabs without a restart. A past month or year you picked stays. Waits while you edit.
+async function checkNewDay() {
+  const old = S.day, t = todayISO(), a = document.activeElement;
+  const editing = a && (a.isContentEditable || (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && (a.value || a.id !== "e-name")));
+  if (t === old || editing || $("#e-name").value) return;
+  S.day = t;
+  try { await loadMeta(); } catch { S.day = old; return; }     // try again at the next check
+  if (S.period === old.slice(0, 7)) S.period = t.slice(0, 7);
+  ["year", "investYear", "btYear"].forEach((k) => { if (S[k] === +old.slice(0, 4)) S[k] = +t.slice(0, 4); });
+  if ($("#e-date").value === old) $("#e-date").value = t;
+  render();
+}
+
+async function boot() {
+  await loadMeta();
+  const t = S.day = todayISO();
   S.period = t.slice(0, 7);
   S.year = +t.slice(0, 4);
   bindChrome();
@@ -46,6 +65,8 @@ async function boot() {
   setView(location.hash.slice(1) || "focus");      // the app window opens without a #tab, so in focus mode
   let rz;
   window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => render(), 150); });
+  window.addEventListener("focus", checkNewDay);
+  setInterval(checkNewDay, 60000);
 }
 
 function bindChrome() {
@@ -715,14 +736,14 @@ async function renderYear() {
   $$("#year-pick button").forEach((b) => (b.onclick = () => { S.year = +b.dataset.y; renderYear(); }));
   const [y, py] = await Promise.all([api.get("/api/year/" + S.year), api.get("/api/year/" + (S.year - 1))]);
   const live = y.months.filter((x) => x.has_data);
-  const n = Math.max(1, live.length);
+  const n = Math.max(1, live.length);              // to divide by
   const exp = sum(y.months.map((x) => x.expenses)), inc = sum(y.months.map((x) => x.income));
   const budgets = MON.map((_, i) => budgetFor(ym(S.year, i + 1)).monthly);
   const liveIdx = y.months.map((x, i) => (x.has_data ? i : -1)).filter((i) => i >= 0);
   const budget = liveIdx.length ? sum(liveIdx.map((i) => budgets[i])) / liveIdx.length : budgets[0];
   const pyExpSame = sum(liveIdx.map((i) => py.months[i].expenses));
   $("#year-kpis").innerHTML =
-    kpi(`${S.year} expenses`, fmt.usd(exp), `${n} month${n > 1 ? "s" : ""} of data`) +
+    kpi(`${S.year} expenses`, fmt.usd(exp), live.length ? `${n} month${n > 1 ? "s" : ""} of data` : "nothing entered yet") +
     kpi("Income", fmt.usd(inc), "") +
     kpi("Net · savings rate", `<span class="${inc - exp >= 0 ? "under" : "over"}">${fmt.usd(inc - exp)}</span>`, inc ? `${Math.round(((inc - exp) / inc) * 100)}% of income kept` : "") +
     kpi("Average / month", fmt.usd(exp / n), `budget ${fmt.usd(budget)}${new Set(liveIdx.map((i) => budgets[i])).size > 1 ? " (average of the year's eras)" : ""}`) +
@@ -955,7 +976,9 @@ async function renderHistory() {
 
   // filters
   const fill = (sel, items, cur) => { if (sel.options.length <= 1) sel.insertAdjacentHTML("beforeend", items.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join("")); if (cur != null) sel.value = cur; };
-  fill($("#h-year"), S.meta.years.slice().reverse().map((y) => [y, y]));
+  const hy = $("#h-year"), hyWas = hy.value;
+  hy.length = 1;                                   // built again each time: a new year may have started
+  fill(hy, S.meta.years.slice().reverse().map((y) => [y, y]), hyWas);
   fill($("#h-cat"), Object.keys(CAT()).map((k) => [k, label(k)]));
   fill($("#h-trip"), S.meta.trips.map((t) => ["trip:" + t, t]));
   const subSel = $("#h-sub");

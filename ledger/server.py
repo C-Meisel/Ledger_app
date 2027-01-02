@@ -126,6 +126,18 @@ def today():
     return dt.date.fromisoformat(t) if t else dt.date.today()
 
 
+def with_this_year(years):
+    """Years with entries, plus every year since up to this one. So a new year has its tab from January 1,
+    before its first entry, and a year with nothing in it is not skipped."""
+    now = dt.date.today().year
+    years = set(years)
+    return sorted(years | set(range(min(now, max(years, default=now)), now + 1)))
+
+
+def ledger_years(c):
+    return with_this_year(r[0] for r in c.execute("SELECT DISTINCT year FROM transactions"))
+
+
 def expense_cats():
     return [k for k, v in db.CATEGORIES.items() if v["in_expenses"]]
 
@@ -158,7 +170,7 @@ def subcategory_options(c):
 @app.get("/api/meta")
 def meta():
     c = conn()
-    years = [r[0] for r in c.execute("SELECT DISTINCT year FROM transactions ORDER BY 1")]
+    years = ledger_years(c)
     trips = sorted({t[5:] for (tags,) in c.execute("SELECT tags FROM transactions WHERE tags LIKE '%trip:%'")
                     for t in tags.split(",") if t.startswith("trip:")})
     s = db.get_settings(c)
@@ -357,9 +369,8 @@ def bigthings_all():
     """Every year's Big Things fund: carried in, change over the year, end balance."""
     c = conn()
     t = dt.date.today()
-    years = [r[0] for r in c.execute("SELECT DISTINCT year FROM transactions ORDER BY 1")]
     out = []
-    for y in years:
+    for y in ledger_years(c):
         b = big_things(c, y, upto=t.strftime("%Y-%m") if y == t.year else None)
         out.append({k: b[k] for k in ("year", "rollover", "rollover_on_sheet", "ytd", "balance")})
     return jsonify(years=out)
@@ -378,7 +389,7 @@ def year_summary(year):
     months = []
     for mo in range(1, 13):
         p = f"{year}-{mo:02d}"
-        cats = {k: round(m[p].get(k, 0.0), 2) for k in db.CATEGORIES}
+        cats = {k: round(m.get(p, {}).get(k, 0.0), 2) for k in db.CATEGORIES}     # not m[p]: that would add the month
         months.append({"period": p, "month": mo, "categories": cats,
                        "expenses": round(sum(cats[k] for k in exp), 2), "income": cats["income"],
                        "has_data": p in m})
@@ -400,6 +411,8 @@ def investments():
     for r in c.execute("SELECT year, period, subcategory, SUM(amount) s FROM transactions WHERE category = 'invest' GROUP BY 1, 2, 3"):
         years[r["year"]][r["subcategory"]] += r["s"]
         months[r["period"]][r["subcategory"]] += r["s"]
+    for y in with_this_year(years):
+        years[y]        # a year without transfers still gets its (empty) tab
     accounts = sorted({a for v in years.values() for a in v}, key=lambda a: (-SAVINGS_ACCOUNTS.index(a) if a in SAVINGS_ACCOUNTS else 1, a))
     return jsonify(
         accounts=accounts,

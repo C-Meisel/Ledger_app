@@ -1,11 +1,13 @@
-"""Which requests the server answers. Runs on an empty temporary ledger.
+"""Which requests the server answers, and which years it lists. Runs on an empty temporary ledger.
 
     python test_server.py
 """
+import datetime as dt
 import os
 import shutil
 import tempfile
 import unittest
+from unittest import mock
 
 FOLDER = tempfile.mkdtemp(prefix="ledger-test-")
 os.environ["LEDGER_DATA"] = FOLDER      # never the real ledger
@@ -23,11 +25,41 @@ import server  # noqa: E402
 HOME = "http://127.0.0.1:5057"
 
 
-class OnlyThisApp(unittest.TestCase):
-    @classmethod
-    def tearDownClass(cls):
-        shutil.rmtree(FOLDER, ignore_errors=True)
+def tearDownModule():
+    shutil.rmtree(FOLDER, ignore_errors=True)
 
+
+class NewYear(unittest.TestCase):
+    """The only entry is from January 2026. Later years get their tabs without one."""
+    def years(self, today):
+        class Day(dt.date):
+            @classmethod
+            def today(cls):
+                return cls.fromisoformat(today)
+        web = server.app.test_client()
+        with mock.patch.object(server.dt, "date", Day):
+            get = lambda path: web.get(path, base_url=HOME).get_json()["years"]
+            return get("/api/meta"), [y["year"] for y in get("/api/investments")], get("/api/bigthings")
+
+    def test_tabs_follow_the_calendar(self):
+        for today, want in (("2026-12-31", [2026]), ("2027-01-01", [2026, 2027]), ("2029-01-01", [2026, 2027, 2028, 2029]),
+                            ("2025-06-01", [2025, 2026])):
+            meta, invest, fund = self.years(today)
+            self.assertEqual(meta, want, today)
+            self.assertEqual(invest, want, today)
+            self.assertEqual([y["year"] for y in fund], want, today)
+
+    def test_the_fund_carries_into_an_empty_year(self):
+        old, new = self.years("2027-01-01")[2]
+        self.assertEqual((new["rollover"], new["ytd"], new["balance"]), (old["balance"], 0, old["balance"]))
+
+    def test_only_months_with_entries_count_as_data(self):
+        for year, want in ((2026, [1]), (2027, [])):
+            months = server.app.test_client().get(f"/api/year/{year}", base_url=HOME).get_json()["months"]
+            self.assertEqual([m["month"] for m in months if m["has_data"]], want, year)
+
+
+class OnlyThisApp(unittest.TestCase):
     def setUp(self):
         self.web = server.app.test_client()
 
